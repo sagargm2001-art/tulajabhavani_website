@@ -53,6 +53,8 @@ const pairs = {
   footer: [["footer text", "#d6deeb", "#0b1f4a"], ["footer headings", "#ffb27a", "#0b1f4a"], ["footer note", "#b8c4da", "#0b1f4a"], ["footer links", "#ffffff", "#0b1f4a"]],
   // stat cards: navy-deep + 9% white (hover state, the lightest case) = #213359
   stats: [["stats Marathi line", "#ffb27a", "#0b1f4a"], ["stat label", "#e9eef7", "#213359"], ["stat Marathi label", "#b8c4da", "#213359"], ["stats note", "#b8c4da", "#0b1f4a"]],
+  // life journey: stage label text on its tint and on white, board number badges, finale card on navy-deep
+  journey: [["stage 1 label", "#b34100", "#fff1e6"], ["stage 4 label", "#a3213f", "#fde8ee"], ["stage 4 on white", "#a3213f", "#ffffff"], ["stage 6 label", "#8a5a00", "#fff4d1"], ["stage 6 on white", "#8a5a00", "#ffffff"], ["stage 7 label", "#1d4596", "#e6eefc"], ["stage 7 on white", "#1d4596", "#ffffff"], ["stage 3 on white", "#0c5f68", "#ffffff"], ["stage 8 on white", "#5b2a86", "#ffffff"], ["badge white on stage 6", "#ffffff", "#8a5a00"], ["badge white on stage 3", "#ffffff", "#0c5f68"], ["badge white on stage 7", "#ffffff", "#1d4596"], ["badge white on stage 4", "#ffffff", "#a3213f"], ["finale kicker", "#86e29a", "#0b1f4a"], ["finale text", "#dbe3f2", "#0b1f4a"], ["finale Marathi", "#ffb27a", "#0b1f4a"], ["teaser Marathi on cream", "#b34100", "#fff3e8"], ["teaser text on cream", "#4a5873", "#fff3e8"], ["pill share", "#ffffff", "#13703a"]],
 };
 for (const [mode, list] of Object.entries(pairs)) for (const [name, fg, bg] of list) {
   const r = ratio(fg, bg);

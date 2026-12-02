@@ -1,0 +1,104 @@
+{
+  "_readme": "Stages of the /life-journey page. Every service slug must appear exactly once (build.mjs checks this). 'avatar' picks Riya's look on the road: child, grad, adult, bride, senior. 'need' finishes the WhatsApp line 'I need help with documents for …'.",
+  "stages": [
+    {
+      "age": "Age 0–6",
+      "title": "Birth & school admission",
+      "titleMr": "जन्म आणि शाळा प्रवेश",
+      "label": "School",
+      "icon": "bag",
+      "avatar": "child",
+      "need": "school admission",
+      "story": "Riya is ready for Std 1. Her parents start the paperwork early: residence proof for the admission form, and the domicile and caste certificates that every future admission will ask for.",
+      "services": ["residence-certificate", "domicile-certificate-document", "caste-certificate-document"]
+    },
+    {
+      "age": "Age 17–22",
+      "title": "College & scholarships",
+      "titleMr": "कॉलेज आणि शिष्यवृत्ती",
+      "label": "College",
+      "icon": "cap",
+      "avatar": "grad",
+      "need": "college admission and scholarships",
+      "story": "Riya gets into engineering college. The scholarship and reserved-seat forms ask for an income certificate and, depending on her category, Non-Creamy Layer, EWS or caste validity.",
+      "services": ["income-certificate-document-education", "non-creamy-layer-certificate", "ews-certificate-document", "caste-validity-certificate"]
+    },
+    {
+      "age": "Age 22–25",
+      "title": "First job",
+      "titleMr": "पहिली नोकरी",
+      "label": "First job",
+      "icon": "briefcase",
+      "avatar": "adult",
+      "need": "my new job",
+      "story": "Her first salary needs a PAN card. Then comes a passport for an office trip abroad, and a driving licence from the RTO for the daily ride to work.",
+      "services": ["pan-card", "passport-application", "rto-services"]
+    },
+    {
+      "age": "Age 26–30",
+      "title": "Marriage",
+      "titleMr": "विवाह",
+      "label": "Marriage",
+      "icon": "rings",
+      "avatar": "bride",
+      "need": "marriage",
+      "story": "Riya marries Arjun. They register the marriage, and when she takes his surname, a Gazette name change makes it official on every document.",
+      "services": ["marriage-registration", "gazette-name-change"]
+    },
+    {
+      "age": "Age 30–40",
+      "title": "A home of her own",
+      "titleMr": "स्वतःचे घर",
+      "label": "Home",
+      "icon": "home",
+      "avatar": "adult",
+      "need": "renting or buying a home",
+      "story": "First a rented flat with a registered leave and license agreement. Then their own home: agreement registration, stamp duty, the property card, notarised affidavits and, for an older society, deemed conveyance.",
+      "services": ["leave-and-license-agreement", "agreement-registration", "inspector-general-of-registration-igr", "property-card", "deemed-conveyance", "collector-land-noc-service", "notary"]
+    },
+    {
+      "age": "Age 35+",
+      "title": "Starting a business",
+      "titleMr": "स्वतःचा व्यवसाय",
+      "label": "Business",
+      "icon": "store",
+      "avatar": "adult",
+      "need": "starting a business",
+      "story": "Riya opens her own boutique. She needs a Gumasta licence, Udyam registration as an MSME, a BMC licence renewal every year and a digital signature for online filings.",
+      "services": ["gumasta-license", "udyam-registration-msme", "mcgm-license-renewal", "digital-signature-certificate"]
+    },
+    {
+      "age": "Age 40+",
+      "title": "Protecting the family",
+      "titleMr": "कुटुंबाची सुरक्षा",
+      "label": "Family",
+      "icon": "umbrella",
+      "avatar": "adult",
+      "need": "protecting my family",
+      "story": "Insurance for the family, the government schemes they qualify for, and an income certificate when her father needs help with hospital bills.",
+      "services": ["insurance-service", "government-scheme-services", "income-certificate-document-medical"]
+    },
+    {
+      "age": "Age 60+",
+      "title": "Retirement",
+      "titleMr": "निवृत्ती",
+      "label": "Retirement",
+      "icon": "glasses",
+      "avatar": "senior",
+      "need": "retirement",
+      "story": "Riya turns 60. A senior citizen certificate gets her travel and medical concessions, and a digital life certificate keeps her pension coming every year, without a trip to the bank.",
+      "services": ["senior-citizen-certificate", "digital-life-certificate"]
+    },
+    {
+      "age": "For the next generation",
+      "title": "Legacy",
+      "titleMr": "वारसा",
+      "label": "Legacy",
+      "icon": "tree",
+      "avatar": "senior",
+      "need": "a heirship certificate",
+      "story": "One day her children will need a heirship certificate to pass on the home and savings smoothly. Riya made sure every paper was in order.",
+      "services": ["heirship-certificate"]
+    }
+  ]
+}

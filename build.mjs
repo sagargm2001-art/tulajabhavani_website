@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync
 import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as journeyArt from "./src/journey-art.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, "src");
@@ -125,6 +126,9 @@ const minCss = (c) => c.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").re
 const css = minCss(readFileSync(join(SRC, "styles.css"), "utf8"));
 const js = readFileSync(join(SRC, "app.js"), "utf8");
 const jsName = `assets/app.${sha(js, "hex").slice(0, 10)}.js`;
+// Extra per-page assets (feature CSS/JS), content-hashed so they can be cached for a year like app.js.
+const assetFiles = {};
+const asset = (name, ext, content) => { const rel = `assets/${name}.${sha(content, "hex").slice(0, 10)}.${ext}`; assetFiles[rel] = content; return "/" + rel; };
 const siteData = JSON.stringify({ name: site.name, phone: site.phoneDisplay, whatsapp: site.whatsapp, hours: site.hours.week });
 
 /* ---------------- structured data ---------------- */
@@ -182,7 +186,7 @@ const footer = (waHref = waGeneral) => `
 <ul><li><a href="${tel}">Call ${esc(site.phoneDisplay)}</a></li><li><a href="${waGeneral}" ${ext}>WhatsApp ${esc(site.phoneDisplay)}</a></li>${site.email ? `<li><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></li>` : ""}<li>${esc(hoursSummary)}</li></ul>${branches.map((b) => `<p class="mt-s"><strong>${esc(b.name)}</strong><br>${esc(b.line1)}, ${esc(b.locality)}, ${esc(b.city)} ${esc(b.postalCode)}</p>`).join("")}</div>
 <div><h2>Certificates</h2><ul>${services.filter((s) => s.category === "cert").slice(0, 6).map((s) => `<li><a href="${svcUrl(s)}">${esc(s.name)}</a></li>`).join("")}</ul></div>
 <div><h2>Licences &amp; legal</h2><ul>${services.filter((s) => ["biz", "legal"].includes(s.category) && s.popular).concat(services.filter((s) => s.slug === "udyam-registration-msme")).slice(0, 6).map((s) => `<li><a href="${svcUrl(s)}">${esc(s.name)}</a></li>`).join("")}<li><a href="/services">All ${services.length} services</a></li></ul></div>
-<div><h2>About</h2><ul><li><a href="/about">About us</a></li><li><a href="/contact">Contact &amp; directions</a></li><li><a href="/feedback">Feedback &amp; reviews</a></li><li><a href="/privacy-policy">Privacy policy</a></li></ul></div>
+<div><h2>About</h2><ul><li><a href="/about">About us</a></li><li><a href="/life-journey">Every certificate of your life</a></li><li><a href="/contact">Contact &amp; directions</a></li><li><a href="/feedback">Feedback &amp; reviews</a></li><li><a href="/privacy-policy">Privacy policy</a></li></ul></div>
 </div>
 <p class="note">© ${YEAR} ${esc(site.name)}. ${site.centreId ? `Aaple Sarkar Seva Kendra, Centre ID ${esc(site.centreId)}. A privately run centre in Worli, Mumbai, not a government office.` : "A private facilitation centre in Worli, Mumbai. Not a government office."} Government fees as per official rates; service charges apply.</p>
 </div></footer>
@@ -204,7 +208,7 @@ const CSP = [
   "upgrade-insecure-requests",
 ].join("; ");
 
-function page({ path, title, description, body, schema = [], ogType = "website", head = "", waHref }) {
+function page({ path, title, description, body, schema = [], ogType = "website", head = "", waHref, og = {} }) {
   const url = abs(path);
   if (title.length > 65) warnings.push(`Long title (${title.length}) on ${path}`);
   if (description.length > 165 || description.length < 70) warnings.push(`Description length ${description.length} on ${path}`);
@@ -219,13 +223,13 @@ function page({ path, title, description, body, schema = [], ogType = "website",
 <meta name="theme-color" content="#12306b">${PAGES_URL ? '\n<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${esc(site.name)}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(description)}">
+<meta property="og:title" content="${esc(og.title || title)}">
+<meta property="og:description" content="${esc(og.description || description)}">
 <meta property="og:url" content="${PAGES_URL ? PAGES_URL + (path === "/" ? "/" : path) : url}">
-<meta property="og:image" content="${PAGES_URL || site.url}/og.png">
+<meta property="og:image" content="${PAGES_URL || site.url}${og.image || "/og.png"}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${esc(site.name)}, ${esc(site.descriptor)}. Call or WhatsApp ${esc(site.phoneDisplay)}">
+<meta property="og:image:alt" content="${og.imageAlt ? esc(og.imageAlt) : `${esc(site.name)}, ${esc(site.descriptor)}. Call or WhatsApp ${esc(site.phoneDisplay)}`}">
 <meta property="og:locale" content="en_IN">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -349,6 +353,110 @@ ${site.stats.asOf ? `<p class="stats-note">From our centre's records, ${esc(site
 </div></section>`;
 };
 
+/* ---------------- life journey: /life-journey page + home teaser ---------------- */
+// Riya's life from school admission to legacy, with the certificates each stage needs (src/data/journey.json).
+// Art: src/journey-art.mjs. Road, moving avatar and counter: src/journey.js + src/journey.css (only on that page).
+const journey = JSON.parse(readFileSync(join(SRC, "data/journey.json"), "utf8")).stages;
+const svcBySlug = Object.fromEntries(services.map((s) => [s.slug, s]));
+{
+  const used = journey.flatMap((st) => st.services);
+  used.forEach((slug, i) => {
+    if (!svcBySlug[slug]) throw new Error(`journey.json: unknown service "${slug}"`);
+    if (used.indexOf(slug) !== i) throw new Error(`journey.json: "${slug}" is in two stages`);
+  });
+  services.filter((s) => !used.includes(s.slug)).forEach((s) => warnings.push(`Life journey: ${s.name} is not in any stage (src/data/journey.json).`));
+}
+const jIcon = journeyArt.icon;
+const journeyShareUrl = (PAGES_URL || site.url) + "/life-journey";
+const journeyShare = `https://wa.me/?text=${encodeURIComponent(`आयुष्यातील प्रत्येक टप्प्यावर लागणारे दाखले, एका पानावर 👇\nEvery certificate you will need in life, from school admission to retirement:\n${journeyShareUrl}\n\n${site.name}, Worli · ${site.phoneDisplay}`)}`;
+// 3×3 "snakes and ladders" board of the nine stages. Linked on the journey page, decorative on the home teaser.
+const JB_ROAD = "M50 50H250C292 50 292 150 250 150H50C8 150 8 250 50 250H250";
+const journeyBoard = (linked) => `<div class="jb"${linked ? "" : ' aria-hidden="true"'}><svg class="jb-path" viewBox="0 0 300 300" aria-hidden="true" focusable="false"><path d="${JB_ROAD}"/><path class="jb-dash" d="${JB_ROAD}"/></svg>
+<ol class="jb-grid">${journey.map((st, i) => {
+  const inner = `<span class="jb-dot">${jIcon(st.icon)}<i>${i + 1}</i></span><span class="jb-lbl">${esc(st.label)}</span>`;
+  return `<li class="lj-${i + 1}">${linked ? `<a href="#stage-${i + 1}" aria-label="Stage ${i + 1}: ${esc(st.title)}">${inner}</a>` : inner}</li>`;
+}).join("")}</ol></div>`;
+const journeyTeaser = `
+<section class="jt" aria-labelledby="jt-h"><div class="wrap"><div class="jt-card">
+<div class="jt-copy">
+<p class="kicker">New · Life journey</p>
+<h2 id="jt-h">Every certificate of your life, in one minute</h2>
+<p class="jt-mr" lang="mr">आयुष्यातील प्रत्येक दाखला, एका मिनिटात</p>
+<p class="jt-p">Follow Riya from her first school admission to retirement, and see which documents each stage of life asks for. Then send it to your family.</p>
+<a class="btn btn-saffron jt-cta" href="/life-journey">Take the 1-minute journey ${ic("arrow")}</a>
+</div>
+<div class="jt-art">${journeyBoard(false)}</div>
+</div></div></section>`;
+
+{
+  const total = journey.reduce((n, st) => n + st.services.length, 0);
+  const stage = (st, i) => {
+    const list = st.services.map((slug) => svcBySlug[slug]);
+    const n = i + 1;
+    const waStage = wa(`Hello ${site.name}, I need help with documents for ${st.need}: ${list.map((s) => s.name).join(", ")}. Please tell me the documents and fee.`);
+    return `<li class="jr-stage lj-${n}" id="stage-${n}" data-age="${st.avatar}">
+<span class="jr-mark" aria-hidden="true">${jIcon(st.icon)}</span>
+<div class="jr-body">
+<div class="jr-fig" aria-hidden="true">${journeyArt.scenes[i]}</div>
+<article class="jr-card" aria-labelledby="stage-${n}-h">
+<p class="jr-age">Stage ${n} of ${journey.length} · ${esc(st.age)}</p>
+<h2 id="stage-${n}-h">${esc(st.title)}</h2>
+<p class="jr-mr" lang="mr">${esc(st.titleMr)}</p>
+<p class="jr-story">${esc(st.story)}</p>
+<ul class="jr-chips" aria-label="Certificates for this stage">${list.map((s) => `<li><a href="${svcUrl(s)}"><span class="jr-chk">${ic("check")}</span><span><b>${esc(s.name)}</b><small lang="mr">${esc(s.nameMr)}</small></span></a></li>`).join("")}</ul>
+<a class="btn btn-wa btn-sm" href="${waStage}" ${ext}>${ic("chat")}Get these on WhatsApp</a>
+</article>
+</div>
+</li>`;
+  };
+  const waAsk = wa(`Hello ${site.name}, I saw the Life Journey on your website. Which documents do I need for: `);
+  emit("/life-journey", "life-journey.html", {
+    title: `Every Certificate of Your Life | ${site.name}`,
+    description: `School admission, college, first job, marriage, a home, business and retirement: see every certificate each stage of life needs, with help in Worli.`,
+    og: { image: "/og-journey.png", imageAlt: "Every certificate of your life: Riya at school, college, her wedding and retirement, with Tuljabhavani Enterprises, Worli", title: "Every certificate of your life, from school admission to retirement", description: `Follow Riya's journey and see which documents each stage of life needs. ${site.name}, Worli · Call or WhatsApp ${site.phoneDisplay}.` },
+    schema: [crumbs([["Home", "/"], ["Life journey", "/life-journey"]])],
+    head: `<link rel="stylesheet" href="${asset("journey", "css", minCss(readFileSync(join(SRC, "journey.css"), "utf8")))}"><script src="${asset("journey", "js", readFileSync(join(SRC, "journey.js"), "utf8"))}" defer></script>`,
+    body: `
+<section class="phead jr-hero"><div class="wrap jr-hero-grid">
+<div class="jr-hero-txt">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Life journey</li></ol></nav>
+<ul class="jr-facts"><li>${journey.length} stages of life</li><li>${total} services</li><li>1-minute read</li></ul>
+<h1>Every certificate of your life</h1>
+<span class="mr" lang="mr">आयुष्यातील प्रत्येक दाखला</span>
+<p class="lede">Follow Riya from her first school admission to her grandchildren's future. At every stage of life, see which certificates you need, and how we help you get them.</p>
+<div class="btn-row"><a class="btn btn-primary jr-start" href="#stage-1">Start the journey ${ic("arrow")}</a><a class="btn btn-wa" href="${journeyShare}" ${ext}>${ic("share")}Share with family</a></div>
+</div>
+<div class="jr-hero-board">${journeyBoard(true)}<p class="note">Tap a stage to jump straight to it.</p></div>
+</div></section>
+<section class="jr" data-journey aria-label="Riya's life journey, stage by stage"><div class="wrap">
+<p class="jr-intro">Scroll down and walk with Riya</p>
+<div class="jr-pill" hidden>
+<span class="jr-pill-ico">${jIcon("folder")}</span>
+<span class="jr-pill-txt"><span class="jr-pill-l">Documents collected </span><b><span data-count>0</span> / ${total}</b></span>
+<span class="jr-pill-bar" aria-hidden="true"><i></i></span>
+<a class="jr-pill-share" href="${journeyShare}" ${ext}>${ic("share")}<span>Share</span></a>
+</div>
+<div class="jr-way">
+<svg class="jr-road" hidden aria-hidden="true" focusable="false"><defs><linearGradient id="jr-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000"><stop offset="0" stop-color="#ff9933"/><stop offset=".5" stop-color="#e0a100"/><stop offset="1" stop-color="#138808"/></linearGradient></defs><path class="jr-road-base"/><path class="jr-road-dash"/><path class="jr-road-fill" stroke="url(#jr-grad)"/></svg>
+<div class="jr-avatar lj-1" data-age="${journey[0].avatar}" hidden aria-hidden="true">${journeyArt.avatar}</div>
+<ol class="jr-track">${journey.map(stage).join("")}</ol>
+</div>
+</div></section>
+<section class="jr-end" aria-labelledby="end-h"><div class="wrap"><div class="jr-end-card">
+<div class="jr-end-art" aria-hidden="true">${journeyArt.folder}</div>
+<div class="jr-end-txt">
+<p class="jr-end-k">Journey complete · ${total} of ${total} documents</p>
+<h2 id="end-h">Riya's file is complete. Is yours?</h2>
+<p class="jr-end-mr" lang="mr">रियाची फाईल पूर्ण झाली. तुमची?</p>
+<p>Tell us which stage of life you are at. We will tell you exactly which documents you need and what it costs, before you start.</p>
+<div class="btn-row"><a class="btn btn-wa" href="${journeyShare}" ${ext}>${ic("share")}Share this journey with family</a><a class="btn btn-yellow" href="${waAsk}" ${ext}>${ic("chat")}Ask us what you need</a><a class="btn btn-ghost" href="${tel}">${ic("phone")}Call ${esc(site.phoneDisplay)}</a></div>
+<p class="jr-end-note">Know someone starting college, getting married or turning 60? Forward this page to them.</p>
+</div>
+</div></div></section>
+<section class="sec pt-xs"><div class="wrap maxw">${disclaimer}<p class="note mt-s">Riya is a made-up example. The documents you need depend on your case, so we confirm the list with you before you start. <a href="/services">See all ${services.length} services</a>.</p></div></section>`,
+  });
+}
+
 // Home
 const QUICK = [["Caste", "caste"], ["Income", "income"], ["Domicile", "domicile"], ["PAN card", "pan"], ["Rent agreement", "leave license"], ["Name change", "gazette"]];
 emit("/", "index.html", {
@@ -381,6 +489,7 @@ ${statsBand()}
 <div class="sec-head"><div><p class="kicker">Services</p><h2 id="services-h">Everything we help with</h2></div><p>Pick a category, then open a service to see its document checklist.</p></div>
 ${desk({ search: false, level: 3 })}
 </div></section>
+${journeyTeaser}
 
 <section class="sec sec-alt" id="how" aria-labelledby="how-h"><div class="wrap">
 <div class="sec-head"><div><p class="kicker">How it works</p><h2 id="how-h">Four steps, one visit for most services</h2></div></div>
@@ -598,6 +707,7 @@ write("404.html", page({
 
 /* ---------------- assets & host config ---------------- */
 write(jsName, js);
+for (const [rel, c] of Object.entries(assetFiles)) write(rel, c);
 write("site.webmanifest", JSON.stringify({ name: site.name, short_name: "Tuljabhavani", start_url: `${BASE}/`, display: "browser", background_color: "#ffffff", theme_color: "#12306b", icons: [{ src: `${BASE}/icon-192.png`, sizes: "192x192", type: "image/png" }, { src: `${BASE}/icon-512.png`, sizes: "512x512", type: "image/png" }] }, null, 1));
 // Pre-rendered images (og.png, icons, favicon.ico) come from tools/make-images.mjs → src/static (logo: tools/make-logo.mjs)
 const STATIC = join(SRC, "static");
@@ -614,7 +724,7 @@ if (PAGES_URL) {
 
 write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
 write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${abs(p)}</loc><lastmod>${BUILD_DATE}</lastmod></url>`).join("\n")}\n</urlset>\n`);
-write("llms.txt", `# ${site.name}\n\n> Private government-services facilitation centre (${site.descriptor}), ${addrLine}. Phone/WhatsApp ${site.phoneDisplay}. Not a government office.\n\n## Services\n\n${services.map((s) => `- [${s.name}](${abs(svcUrl(s))}): ${s.summary}`).join("\n")}\n\n## Pages\n\n- [About](${abs("/about")})\n- [Contact and opening hours](${abs("/contact")})\n- [Privacy policy](${abs("/privacy-policy")})\n`);
+write("llms.txt", `# ${site.name}\n\n> Private government-services facilitation centre (${site.descriptor}), ${addrLine}. Phone/WhatsApp ${site.phoneDisplay}. Not a government office.\n\n## Services\n\n${services.map((s) => `- [${s.name}](${abs(svcUrl(s))}): ${s.summary}`).join("\n")}\n\n## Pages\n\n- [Every certificate of your life (life journey)](${abs("/life-journey")})\n- [About](${abs("/about")})\n- [Contact and opening hours](${abs("/contact")})\n- [Privacy policy](${abs("/privacy-policy")})\n`);
 // Cloudflare Pages / Netlify config
 write("_headers", `/*
   Content-Security-Policy: ${CSP}
