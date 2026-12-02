@@ -1,0 +1,68 @@
+{
+  "_readme": "The Seva Line route map (/seva-line). Coordinates are in a 1200x720 SVG box. Each line's path is a polyline through the hub; every station must sit exactly on its own line's path (the build checks this and fails on a typo). A station that also lies on another line's path becomes an interchange automatically. Label side: n, s, e, w, nw, ne, sw, se. 'label' / 'labelMr' shorten the map label only; the full name is used everywhere else.",
+  "view": { "w": 1200, "h": 720 },
+  "hub": { "x": 600, "y": 370, "name": "Tuljabhavani Junction", "nameMr": "तुळजाभवानी जंक्शन" },
+  "lines": [
+    { "id": "cert", "name": "Certificate Line", "nameMr": "दाखला लाईन", "color": "#ea6a12", "ink": "#b34100",
+      "path": [[50, 500], [300, 500], [430, 370], [600, 370], [700, 370], [790, 370], [900, 260], [1150, 260]] },
+    { "id": "legal", "name": "Property Line", "nameMr": "मालमत्ता लाईन", "color": "#2457c5", "ink": "#1d4196",
+      "path": [[600, 47], [600, 580], [680, 660], [1080, 660]] },
+    { "id": "biz", "name": "Business Line", "nameMr": "व्यवसाय लाईन", "color": "#1f9136", "ink": "#13703a",
+      "path": [[600, 370], [520, 290], [440, 210], [90, 210]] },
+    { "id": "id", "name": "Identity Line", "nameMr": "ओळख लाईन", "color": "#8a46d0", "ink": "#5b2a86",
+      "path": [[600, 370], [520, 290], [300, 290]] },
+    { "id": "other", "name": "Suraksha Line", "nameMr": "सुरक्षा लाईन", "color": "#0f8f9a", "ink": "#0c5f68",
+      "path": [[600, 370], [700, 370], [800, 470], [1120, 470]] }
+  ],
+  "stations": [
+    { "slug": "domicile-certificate-document", "x": 390, "y": 410, "side": "nw", "label": "Domicile", "labelMr": "अधिवास" },
+    { "slug": "income-certificate-document-education", "x": 335, "y": 465, "side": "nw", "label": "Income (Education)", "labelMr": "उत्पन्न (शैक्षणिक)" },
+    { "slug": "caste-certificate-document", "x": 250, "y": 500, "side": "s", "label": "Caste Certificate", "labelMr": "जात प्रमाणपत्र" },
+    { "slug": "non-creamy-layer-certificate", "x": 183, "y": 500, "side": "n", "label": "Non-Creamy Layer", "labelMr": "नॉन-क्रिमीलेयर" },
+    { "slug": "caste-validity-certificate", "x": 116, "y": 500, "side": "s", "label": "Caste Validity", "labelMr": "जात वैधता" },
+    { "slug": "ews-certificate-document", "x": 50, "y": 500, "side": "n", "label": "EWS", "labelMr": "ईडब्ल्यूएस" },
+    { "slug": "income-certificate-document-medical", "x": 700, "y": 370, "side": "n", "label": "Income (Medical)", "labelMr": "उत्पन्न (वैद्यकीय)" },
+    { "slug": "residence-certificate", "x": 845, "y": 315, "side": "se", "label": "Residence", "labelMr": "रहिवासी" },
+    { "slug": "senior-citizen-certificate", "x": 960, "y": 260, "side": "n", "label": "Senior Citizen", "labelMr": "ज्येष्ठ नागरिक" },
+    { "slug": "digital-life-certificate", "x": 1055, "y": 260, "side": "s", "label": "Digital Life Certificate", "labelMr": "डिजिटल हयात" },
+    { "slug": "heirship-certificate", "x": 1150, "y": 260, "side": "n", "label": "Heirship", "labelMr": "वारस" },
+
+    { "slug": "gazette-name-change", "x": 600, "y": 272, "side": "e", "label": "Gazette Name Change", "labelMr": "गॅझेट नाव बदल" },
+    { "slug": "marriage-registration", "x": 600, "y": 197, "side": "e", "label": "Marriage Registration", "labelMr": "विवाह नोंदणी" },
+    { "slug": "notary", "x": 600, "y": 122, "side": "e", "label": "Notary", "labelMr": "नोटरी" },
+    { "slug": "leave-and-license-agreement", "x": 600, "y": 47, "side": "e", "label": "Leave & License", "labelMr": "लिव्ह अँड लायसन्स" },
+    { "slug": "agreement-registration", "x": 600, "y": 450, "side": "e", "label": "Agreement Registration", "labelMr": "करारनामा नोंदणी" },
+    { "slug": "inspector-general-of-registration-igr", "x": 600, "y": 530, "side": "e", "label": "IGR / Stamp Duty", "labelMr": "नोंदणी व मुद्रांक" },
+    { "slug": "property-card", "x": 760, "y": 660, "side": "s", "label": "Property Card", "labelMr": "मालमत्ता पत्रक" },
+    { "slug": "deemed-conveyance", "x": 920, "y": 660, "side": "s", "label": "Deemed Conveyance", "labelMr": "मानीव अभिहस्तांतरण" },
+    { "slug": "collector-land-noc-service", "x": 1080, "y": 660, "side": "s", "label": "Collector Land NOC", "labelMr": "जमीन ना-हरकत" },
+
+    { "slug": "pan-card", "x": 520, "y": 290, "side": "s", "label": "PAN Card", "labelMr": "पॅन कार्ड" },
+    { "slug": "passport-application", "x": 410, "y": 290, "side": "s", "label": "Passport", "labelMr": "पासपोर्ट" },
+    { "slug": "rto-services", "x": 300, "y": 290, "side": "s", "label": "RTO Services", "labelMr": "आरटीओ सेवा" },
+
+    { "slug": "gumasta-license", "x": 360, "y": 210, "side": "n", "label": "Gumasta (Shop Act)", "labelMr": "गुमास्ता परवाना" },
+    { "slug": "udyam-registration-msme", "x": 275, "y": 210, "side": "s", "label": "Udyam (MSME)", "labelMr": "उद्यम नोंदणी" },
+    { "slug": "digital-signature-certificate", "x": 180, "y": 210, "side": "n", "label": "Digital Signature", "labelMr": "डिजिटल स्वाक्षरी" },
+    { "slug": "mcgm-license-renewal", "x": 90, "y": 210, "side": "s", "label": "MCGM License Renewal", "labelMr": "परवाना नूतनीकरण" },
+
+    { "slug": "insurance-service", "x": 950, "y": 470, "side": "s", "label": "Insurance", "labelMr": "विमा" },
+    { "slug": "government-scheme-services", "x": 1120, "y": 470, "side": "s", "label": "Government Schemes", "labelMr": "शासकीय योजना" }
+  ],
+  "routes": [
+    { "id": "marriage", "name": "Getting married", "nameMr": "लग्न", "stops": ["marriage-registration", "gazette-name-change", "pan-card", "passport-application"],
+      "note": "Register the marriage, update the name if it changes, then carry the new name to your PAN and passport." },
+    { "id": "admission", "name": "College admission", "nameMr": "कॉलेज प्रवेश", "stops": ["domicile-certificate-document", "income-certificate-document-education", "caste-certificate-document", "non-creamy-layer-certificate", "caste-validity-certificate"],
+      "note": "The usual set for a reserved-category admission. Open category students usually need EWS instead of the caste papers." },
+    { "id": "shop", "name": "Opening a shop", "nameMr": "दुकान सुरू करणे", "stops": ["pan-card", "gumasta-license", "udyam-registration-msme", "digital-signature-certificate", "mcgm-license-renewal"],
+      "note": "PAN first, then the Shop Act licence and Udyam registration. A digital signature helps with online filings; renew the licence on time." },
+    { "id": "flat", "name": "Buying a flat", "nameMr": "फ्लॅट खरेदी", "stops": ["agreement-registration", "inspector-general-of-registration-igr", "property-card", "deemed-conveyance"],
+      "note": "Register the sale agreement and pay stamp duty, update the property card, and if the society land is not yet in its name, deemed conveyance." },
+    { "id": "rent", "name": "Renting a home", "nameMr": "घर भाड्याने", "stops": ["leave-and-license-agreement", "notary", "residence-certificate"],
+      "note": "A registered leave and license agreement, any affidavit you need, then a residence certificate for the new address." },
+    { "id": "retire", "name": "Retirement", "nameMr": "निवृत्ती", "stops": ["senior-citizen-certificate", "digital-life-certificate", "insurance-service", "government-scheme-services"],
+      "note": "Senior citizen card for concessions, the yearly life certificate for your pension, then health cover and schemes." },
+    { "id": "loss", "name": "After a loss in the family", "nameMr": "कुटुंबातील निधनानंतर", "stops": ["heirship-certificate", "property-card", "insurance-service"],
+      "note": "The heirship certificate comes first; it is needed to update the property card and to settle insurance claims." }
+  ]
+}

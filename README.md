@@ -9,6 +9,7 @@ npm run preview   # node serve.mjs 4321   → http://localhost:4321 (behaves lik
 npm run logo      # node tools/make-logo.mjs → src/brand/logo-original.png → header/footer WebP, trimmed PNG, "e" mark (needs Chrome/Edge)
 npm run images    # node tools/make-images.mjs → og.png, icons, favicon.ico from the logo (needs Chrome/Edge)
 npm run banners   # node tools/make-banners.mjs → src/banners-src/*.png → responsive WebP (needs Chrome/Edge)
+node tools/make-sevaline-og.mjs  # → src/static/og-seva-line.png, the /seva-line WhatsApp preview (needs Chrome/Edge)
 ```
 
 **Look:** a government-portal theme (saffron, navy and green, a tricolour strip and a navy footer) to match the old site and the shop's banners. Light theme only.
@@ -48,6 +49,16 @@ Source: Lighthouse 13.5 report from 30 Nov 2026 (desktop): **Performance 62 · A
   - Floating Call and WhatsApp buttons, bottom right, like the old site but smaller. They show a label on hover or keyboard focus. The WhatsApp button pulses softly three times after the page loads, then stays still (no pulse for reduced motion). On phones they slide away while someone is typing in a form. Directions are on the home "Visit us" panel and the Contact page.
   - A larger-text toggle. Cards slide in gently on scroll; they only move and never fade, so text contrast always stays full.
 - **Content** for the 29 service pages comes from the old site's own service pages (`tools/import-old-content.py`). The repeated "Why choose…" block was removed because it was duplicate content.
+- **The Seva Line (`/seva-line`).** All 29 services drawn as an original Mumbai-local-style route map: five lines, one per category (Certificate, Property, Business, Identity and Suraksha), meeting at "Tuljabhavani Junction · Worli", the shop.
+  - **Interchanges:** PAN Card links the Identity and Business lines, and Income Certificate (Medical) links the Certificate and Suraksha lines. They are drawn as shared track with white rings.
+  - **Stations:** every station is a real link. Tapping one opens a yellow station nameboard with the first papers, WhatsApp and "Full checklist". On the way to the service page, the board's title morphs into the page heading where the browser supports View Transitions.
+  - **Animation:** the lines draw themselves, the stations ripple out from the junction, and a three-coach train tours the lines.
+  - **"Plan your journey":** seven life events (marriage, admission, shop, flat, renting, retirement, a loss in the family). Picking one dims the map, draws the route in its line colours, runs the train stop by stop with "Change at … Junction" steps, and ends with "Book this journey on WhatsApp" and "Share this route". `#route=<id>` links open a route directly.
+  - **Phones** get a "coach strip map" instead: one vertical strip per line, chosen with chips, with a little train hopping down it.
+  - **Without JS or animations:** everything works without JavaScript (both layouts and all itineraries are plain HTML). With reduced motion nothing moves.
+  - **Editing the map:** the map lives in `src/data/sevaline.json` (lines, station coordinates, label sides, routes). The build fails if a service is missing, duplicated, or placed off its line.
+  - **Share image:** after editing the map, run `node tools/make-sevaline-og.mjs` to redraw the WhatsApp preview image.
+  - **Home page:** gets a "Ride the Seva Line" teaser after the services section, and the footer links to the map.
 
 ## 3. Before launch: confirm with the owner
 

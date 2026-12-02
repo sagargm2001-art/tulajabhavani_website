@@ -1,0 +1,161 @@
+/* Seva Line (/seva-line): the services as a local-train route map. Loaded on this page only. */
+[data-line=cert]{--c:#ea6a12;--ink:#b34100}
+[data-line=legal]{--c:#2457c5;--ink:#1d4196}
+[data-line=biz]{--c:#1f9136;--ink:#13703a}
+[data-line=id]{--c:#8a46d0;--ink:#5b2a86}
+[data-line=other]{--c:#0f8f9a;--ink:#0c5f68}
+
+.sl-head{padding-bottom:4px}
+.sl-sec{padding:8px 0 28px}
+.sl-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 1px 2px rgb(15 31 61/.05),0 24px 48px -28px rgb(15 31 61/.35);padding:10px;overflow:hidden;isolation:isolate}
+.sl-card::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#e3e8f1 1px,transparent 1.3px) 0 0/24px 24px;opacity:.7}
+.sl-card::after{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#ea6a12 0 20%,#2457c5 20% 40%,#1f9136 40% 60%,#8a46d0 60% 80%,#0f8f9a 80%)}
+.sl-hint{display:flex;gap:8px;align-items:flex-start;margin:4px 8px 6px;font-size:.88rem;color:var(--muted)}
+.sl-hint .ico{color:var(--saffron-text);margin-top:2px}
+
+/* desktop map vs phone strips */
+.sl-mob{display:none}
+@media (max-width:899px){.sl-desk{display:none}.sl-mob{display:block}.sl-card{padding:14px 12px 8px;border-radius:18px}}
+
+/* --- the map --- */
+.sl-map{display:block;width:100%;height:auto;overflow:visible;font-family:var(--font)}
+.sl-line{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;transition:opacity .35s ease}
+.sl-sh{stroke-width:8}
+.sl-lbl{font-size:14px;font-weight:750;fill:#12306b;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;letter-spacing:-.01em}
+.sl-mr{font-size:12.5px;font-weight:600;fill:#4a5873}
+.sl-st{cursor:pointer;transition:opacity .35s ease}
+.sl-st:focus{outline:none}
+.sl-dot{transform-box:fill-box;transform-origin:center;transition:transform .18s ease}
+.sl-st:hover .sl-dot,.sl-st:focus-visible .sl-dot,.sl-st.on .sl-dot{transform:scale(1.35)}
+.sl-st:hover .sl-lbl,.sl-st:focus-visible .sl-lbl{fill:#b34100}
+.sl-st:focus-visible .sl-hit{fill:#fff1e6;stroke:#f26f21;stroke-width:3}
+.sl-hub-t{font-size:15.5px;font-weight:800;fill:#0f1f3d;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.sl-hub-s{font-size:13px;font-weight:750;fill:#b34100;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.sl-legend-t{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;fill:#4a5873}
+.sl-legend-l{font-size:13.5px;font-weight:750;fill:#0f1f3d}
+.sl-legend .sl-mr{font-size:12px}
+.sl-train{pointer-events:none}
+.sl-coach{filter:drop-shadow(0 1.5px 1.5px rgb(15 31 61/.35))}
+
+/* --- phone: coach strip map --- */
+.sl-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin:0 -2px;scrollbar-width:none}
+.sl-chips::-webkit-scrollbar{display:none}
+.sl-chip{appearance:none;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:#fff;color:var(--navy);font:750 .9rem var(--font);cursor:pointer}
+.sl-chip i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.sl-chip[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.sl-chip[aria-selected=true] i{background:#fff}
+.sl-strip{position:relative;margin-bottom:18px}
+.sl-strip-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:1rem;margin:4px 0 8px}
+.sl-strip-h span[lang]{color:var(--muted);font-weight:650;font-size:.92rem}
+.sl-rows{list-style:none;margin:0;padding:0;position:relative}
+.sl-rows::before{content:"";position:absolute;left:20px;top:22px;bottom:22px;width:8px;border-radius:4px;background:var(--c)}
+.sl-row{position:relative}
+.sl-row a,.sl-row-hub{display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 8px 6px 0;color:var(--text);text-decoration:none;border-radius:12px}
+.sl-row a:hover{background:var(--navy-soft)}
+.sl-row-dot{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:22px;height:22px;margin-left:13px;border-radius:50%;background:#fff;border:4px solid var(--c)}
+.sl-row-ix .sl-row-dot{width:28px;height:28px;margin-left:10px;border-color:#0f1f3d}
+.sl-row-hub .sl-row-dot{width:38px;height:38px;margin-left:5px;border:6px solid #0f1f3d;background:#fff}
+.sl-row-hub .sl-row-dot::after{content:"";width:10px;height:10px;border-radius:50%;background:#ea6a12;box-shadow:0 0 0 4px rgb(234 106 18/.25)}
+.sl-row-t{flex:1;min-width:0;display:grid}
+.sl-row-t b{color:var(--navy);font-size:.98rem;line-height:1.25}
+.sl-row-t small{color:var(--muted);font-size:.82rem;line-height:1.3}
+.sl-row-hub b{font-size:1.05rem;color:#0f1f3d}
+.sl-row-hub small{color:var(--saffron-text);font-weight:700}
+.sl-row .sl-row-ch{color:var(--ink);font-weight:700}
+.sl-row em{font-style:normal;font-size:.75rem;font-weight:750;color:var(--muted);background:var(--surface-2);border-radius:99px;padding:3px 8px;white-space:nowrap}
+.sl-badge{display:inline-block;background:var(--ink);color:#fff;font:800 .74rem/1 var(--font);padding:5px 8px;border-radius:6px;letter-spacing:.01em;white-space:nowrap}
+.sl-cart-t{font-size:30px;font-weight:850;letter-spacing:.14em;fill:#fff}
+.sl-cart-mr{font-size:17px;font-weight:700;fill:#ffb27a}
+.sl-cart-s{font-size:13px;font-weight:650;fill:#b8c4da}
+
+/* --- motion: lines draw, stations ripple out from the junction (script adds .anim, then .drawn) --- */
+.sl-train{transition:opacity .4s ease}
+.sl-train.off{opacity:0}
+.sl-map.anim .sl-line{stroke-dasharray:var(--len) var(--len);stroke-dashoffset:var(--len)}
+.sl-map.anim.drawn .sl-line{stroke-dashoffset:0;transition:stroke-dashoffset 1.5s cubic-bezier(.6,0,.25,1) var(--d,0s),opacity .35s ease}
+.sl-map.anim .sl-st{opacity:0}
+.sl-map.anim .sl-st .sl-dot{transform:scale(0)}
+.sl-map.anim.drawn .sl-st{opacity:1;transition:opacity .45s ease calc(.7s + var(--sd,0s))}
+.sl-map.anim.drawn .sl-st .sl-dot{transform:none;transition:transform .45s cubic-bezier(.3,1.6,.5,1) calc(.7s + var(--sd,0s))}
+.sl-map.anim.drawn .sl-st:hover .sl-dot,.sl-map.anim.drawn .sl-st:focus-visible .sl-dot,.sl-map.anim.drawn .sl-st.on .sl-dot{transform:scale(1.35);transition-delay:0s}
+@media (prefers-reduced-motion:no-preference){
+  .sl-pulse{transform-box:fill-box;transform-origin:center;animation:slPulse 2.4s ease-out infinite}
+  @keyframes slPulse{from{transform:scale(1);opacity:.9}to{transform:scale(2.3);opacity:0}}
+}
+
+/* --- a planned route: the network dims, the route is drawn on top in its line colours --- */
+.sl-map.routing .sl-line{opacity:.16}
+.sl-map.routing .sl-st:not(.on){opacity:.5}
+.sl-case,.sl-leg,.sl-run{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sl-case{stroke:#fff;stroke-width:22}
+.sl-leg{stroke-width:12}
+.sl-run{stroke:none}
+@media (prefers-reduced-motion:no-preference){.sl-route path{animation:slFade .5s ease both}@keyframes slFade{from{opacity:0}}}
+.sl-desk{position:relative}
+.sl-ticker{position:absolute;left:14px;top:12px;max-width:min(380px,40%);display:grid;gap:2px;background:#0b1f4a;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:var(--shadow);font-size:.9rem}
+.sl-ticker b{color:#ffb27a;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+
+/* --- plan bar + life-event chips --- */
+.sl-bar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin:18px 0 12px}
+.sl-bar h2{margin:0}
+.sl-bar>p{color:var(--muted);margin:0;max-width:34em}
+.sl-events{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:14px}
+@media (min-width:1080px){.sl-events{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.sl-event{display:grid;align-content:start;gap:2px;min-height:64px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:14px;background:#fff;color:var(--navy);text-decoration:none;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.sl-event:hover{border-color:var(--navy);transform:translateY(-1px);box-shadow:var(--shadow);color:var(--navy)}
+.sl-event b{font-size:.95rem;line-height:1.2}
+.sl-event small{color:var(--muted);font-size:.8rem}
+.sl-dots{display:flex;gap:4px;margin-bottom:4px}
+.sl-dots i{width:18px;height:6px;border-radius:3px;background:var(--c)}
+.sl-event[aria-current=true]{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:inset 0 -4px 0 var(--saffron)}
+.sl-event[aria-current=true] small{color:#dbe3f2}
+.sl-event[aria-current=true] .sl-dots i{box-shadow:0 0 0 1.5px #fff}
+@media (max-width:479px){.sl-events{grid-template-columns:1fr 1fr}}
+/* --- itineraries (all shown without JS; one at a time with it) --- */
+.sl-trips{margin-top:18px;display:grid;gap:16px}
+.sl-trips.js .sl-trip:not(.on){display:none}
+.sl-trip-empty{border:1px dashed var(--line-strong);border-radius:16px;padding:18px;text-align:center;color:var(--muted);background:#fff}
+.sl-trip-empty p{margin:0}
+.sl-trip{position:relative;background:#fff;border:1px solid var(--line);border-top:4px solid var(--saffron);border-radius:18px;padding:18px 18px 20px;box-shadow:var(--shadow);scroll-margin-top:96px}
+.sl-trip h3{font-size:1.25rem;margin-bottom:4px}
+.sl-trip h3 span{color:var(--saffron-text);font-size:1rem;font-weight:650}
+.sl-trip-note{color:var(--muted);font-size:.95rem;max-width:46em}
+.sl-steps{list-style:none;margin:6px 0 18px;padding:0;position:relative}
+.sl-step,.sl-change{position:relative;display:flex;align-items:center;gap:12px;min-height:56px}
+.sl-step::before,.sl-change::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:8px;background:var(--c)}
+.sl-steps>li:first-child::before{top:50%}
+.sl-steps>li:last-child::before{bottom:50%}
+.sl-step .sl-row-dot{width:32px;height:32px;margin-left:9px;border-width:4px;transition:transform .25s ease,background-color .25s ease}
+.sl-step .sl-row-dot b{font-size:.8rem;color:var(--navy)}
+.sl-step.here .sl-row-dot,.sl-step.done .sl-row-dot{background:var(--ink);border-color:var(--ink)}
+.sl-step.here .sl-row-dot b,.sl-step.done .sl-row-dot b{color:#fff}
+.sl-step.here .sl-row-dot{transform:scale(1.18)}
+.sl-step .sl-row-t a{font-weight:750;color:var(--navy);text-decoration:none;font-size:1rem}
+.sl-step .sl-row-t a:hover{text-decoration:underline;color:var(--saffron-text)}
+.sl-step .sl-badge{margin-left:auto}
+.sl-change{min-height:40px;font-size:.88rem;color:var(--muted)}
+.sl-change .sl-row-dot{width:18px;height:18px;margin-left:16px;border:3px solid #0f1f3d}
+.sl-change b{color:#0f1f3d}
+.sl-hop{position:absolute;left:17px;top:0;z-index:2;pointer-events:none;transition:transform .7s cubic-bezier(.5,0,.3,1);filter:drop-shadow(0 2px 2px rgb(15 31 61/.35))}
+.sl-rows .sl-hop{left:16px}
+@media (max-width:479px){.sl-step .sl-badge{display:none}}
+
+/* --- the station board: a yellow Mumbai-style nameboard --- */
+.slb{border:0;padding:0;width:min(440px,calc(100vw - 24px));border-radius:16px;background:#fff;color:var(--text);box-shadow:0 30px 80px -20px rgb(11 31 74/.6);overflow:hidden}
+.slb::backdrop{background:rgb(11 31 74/.55)}
+.slb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink,#12306b);color:#fff;padding:6px 6px 6px 16px}
+.slb-line{font-weight:800;font-size:.88rem;letter-spacing:.04em;text-transform:uppercase}
+.slb-x{appearance:none;width:44px;height:44px;border:0;border-radius:10px;background:rgb(255 255 255/.14);color:#fff;font:700 1.6rem/1 var(--font);cursor:pointer}
+.slb-x:hover{background:rgb(255 255 255/.26)}
+.slb-sign{background:#ffd21f;color:#111;text-align:center;padding:14px 16px 12px;border-block:6px solid #111}
+.slb-mr{margin:0;font-size:1.05rem;font-weight:700}
+.slb-sign h2{margin:2px 0 4px;color:#111;font-size:clamp(1.35rem,1.1rem + 1.2vw,1.7rem);letter-spacing:.01em;font-weight:850}
+.slb-plat{margin:0;font-size:.85rem;font-weight:700;color:#333}
+.slb-body{padding:16px 18px 18px}
+.slb-k{margin:0 0 6px;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--saffron-text)}
+.slb-docs{margin:0 0 6px;padding-left:1.2em}
+.slb-docs li{margin:3px 0}
+.slb-docs li::marker{color:var(--saffron)}
+.slb-more{font-size:.88rem;color:var(--muted);margin:0 0 14px}
+.slb .btn-row .btn{flex:1 1 160px}
+@media (prefers-reduced-motion:no-preference){.slb[open]{animation:slbIn .28s cubic-bezier(.3,1.3,.5,1)}@keyframes slbIn{from{transform:translateY(16px) scale(.96)}}}

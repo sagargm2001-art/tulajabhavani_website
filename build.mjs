@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync
 import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildNetwork, planRoute, mapSvg, trainSvg } from "./src/sevaline-map.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, "src");
@@ -182,7 +183,7 @@ const footer = (waHref = waGeneral) => `
 <ul><li><a href="${tel}">Call ${esc(site.phoneDisplay)}</a></li><li><a href="${waGeneral}" ${ext}>WhatsApp ${esc(site.phoneDisplay)}</a></li>${site.email ? `<li><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></li>` : ""}<li>${esc(hoursSummary)}</li></ul>${branches.map((b) => `<p class="mt-s"><strong>${esc(b.name)}</strong><br>${esc(b.line1)}, ${esc(b.locality)}, ${esc(b.city)} ${esc(b.postalCode)}</p>`).join("")}</div>
 <div><h2>Certificates</h2><ul>${services.filter((s) => s.category === "cert").slice(0, 6).map((s) => `<li><a href="${svcUrl(s)}">${esc(s.name)}</a></li>`).join("")}</ul></div>
 <div><h2>Licences &amp; legal</h2><ul>${services.filter((s) => ["biz", "legal"].includes(s.category) && s.popular).concat(services.filter((s) => s.slug === "udyam-registration-msme")).slice(0, 6).map((s) => `<li><a href="${svcUrl(s)}">${esc(s.name)}</a></li>`).join("")}<li><a href="/services">All ${services.length} services</a></li></ul></div>
-<div><h2>About</h2><ul><li><a href="/about">About us</a></li><li><a href="/contact">Contact &amp; directions</a></li><li><a href="/feedback">Feedback &amp; reviews</a></li><li><a href="/privacy-policy">Privacy policy</a></li></ul></div>
+<div><h2>About</h2><ul><li><a href="/about">About us</a></li><li><a href="/contact">Contact &amp; directions</a></li><li><a href="/feedback">Feedback &amp; reviews</a></li><li><a href="/seva-line">Seva Line route map</a></li><li><a href="/privacy-policy">Privacy policy</a></li></ul></div>
 </div>
 <p class="note">© ${YEAR} ${esc(site.name)}. ${site.centreId ? `Aaple Sarkar Seva Kendra, Centre ID ${esc(site.centreId)}. A privately run centre in Worli, Mumbai, not a government office.` : "A private facilitation centre in Worli, Mumbai. Not a government office."} Government fees as per official rates; service charges apply.</p>
 </div></footer>
@@ -204,8 +205,9 @@ const CSP = [
   "upgrade-insecure-requests",
 ].join("; ");
 
-function page({ path, title, description, body, schema = [], ogType = "website", head = "", waHref }) {
+function page({ path, title, description, body, schema = [], ogType = "website", head = "", waHref, og = {} }) {
   const url = abs(path);
+  const ogImg = og.image || "og.png";
   if (title.length > 65) warnings.push(`Long title (${title.length}) on ${path}`);
   if (description.length > 165 || description.length < 70) warnings.push(`Description length ${description.length} on ${path}`);
   const html = `<!doctype html>
@@ -219,10 +221,10 @@ function page({ path, title, description, body, schema = [], ogType = "website",
 <meta name="theme-color" content="#12306b">${PAGES_URL ? '\n<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${esc(site.name)}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(description)}">
+<meta property="og:title" content="${esc(og.title || title)}">
+<meta property="og:description" content="${esc(og.description || description)}">
 <meta property="og:url" content="${PAGES_URL ? PAGES_URL + (path === "/" ? "/" : path) : url}">
-<meta property="og:image" content="${PAGES_URL || site.url}/og.png">
+<meta property="og:image" content="${PAGES_URL || site.url}/${ogImg}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${esc(site.name)}, ${esc(site.descriptor)}. Call or WhatsApp ${esc(site.phoneDisplay)}">
@@ -327,6 +329,102 @@ ${list.length > 1 ? `<button class="car-btn car-prev" type="button" data-js hidd
 </div></div></section>` : "";
 const preloadBanner = (b) => bannerMeta[b.name] ? `<link rel="preload" as="image" type="image/webp" imagesrcset="${srcset(b.name)}" imagesizes="${BANNER_SIZES}" fetchpriority="high">` : "";
 
+/* ---------------- Seva Line (/seva-line): the services as a local-train route map ---------------- */
+// Per-page CSS/JS, hashed so they can be cached for a year. Called while pages are emitted (after dist/ is reset).
+const asset = (name, ext, content) => { const rel = `assets/${name}.${sha(content, "hex").slice(0, 10)}.${ext}`; write(rel, content); return "/" + rel; };
+const SL = JSON.parse(readFileSync(join(SRC, "data/sevaline.json"), "utf8"));
+const slNet = buildNetwork(SL, services); // throws on an unknown slug, a missing service or a station off its line
+const slSvc = Object.fromEntries(services.map((s) => [s.slug, s]));
+const slSt = Object.fromEntries(SL.stations.map((s) => [s.slug, s]));
+const slLine = (id) => slNet.lines[id];
+const slShort = (slug) => slug === "hub" ? SL.hub.name : `${slSt[slug].label || slSvc[slug].name} Junction`;
+const slRoutes = SL.routes.map((r) => ({ ...r, plan: planRoute(slNet, r.stops) }));
+const SL_URL = abs("/seva-line");
+const slBadge = (id) => `<span class="sl-badge" data-line="${id}">${esc(slLine(id).name)}</span>`;
+
+// Mobile "coach strip map": one vertical strip per line, stations in track order, the hub highlighted.
+const slStrips = () => `
+<div class="sl-chips" role="tablist" aria-label="Choose a line" data-js hidden>${SL.lines.map((l, i) => `<button class="sl-chip" type="button" role="tab" id="sl-tab-${l.id}" aria-controls="sl-strip-${l.id}" aria-selected="${i === 0}" data-line="${l.id}"><i></i>${esc(l.name)}</button>`).join("")}</div>
+${SL.lines.map((l) => `<section class="sl-strip" id="sl-strip-${l.id}" data-line="${l.id}" aria-labelledby="sl-sh-${l.id}">
+<h3 class="sl-strip-h" id="sl-sh-${l.id}"><span class="sl-badge" data-line="${l.id}">${esc(l.name)}</span> <span lang="mr">${esc(l.nameMr)}</span></h3>
+<ol class="sl-rows">${slNet.order[l.id].map((id) => {
+  if (id === "hub") return `<li class="sl-row sl-row-hub"><span class="sl-row-dot"></span><span class="sl-row-t"><b>${esc(SL.hub.name)}</b><small>Worli · You are here · <span lang="mr">${esc(SL.hub.nameMr)}</span></small></span></li>`;
+  const n = slNet.nodes[id], s = slSvc[id], also = n.lines.filter((x) => x !== l.id);
+  return `<li class="sl-row${n.interchange ? " sl-row-ix" : ""}"><a href="/services/${id}" data-slug="${id}"><span class="sl-row-dot"></span><span class="sl-row-t"><b>${esc(s.name)}</b><small lang="mr">${esc(s.nameMr)}</small>${also.length ? `<small class="sl-row-ch">Change for ${also.map((x) => esc(slLine(x).name)).join(", ")}</small>` : ""}</span><em>${s.documents.length} docs</em></a></li>`;
+}).join("")}</ol></section>`).join("")}`;
+
+// One itinerary per route, rendered in full so it reads without JS; the script shows one at a time.
+const slTrip = (r) => {
+  const names = r.stops.map((x) => slSvc[x].name);
+  const book = wa(`Hello ${site.name}, I'm planning: ${r.name}. I need help with: ${names.join(", ")}. Please tell me the documents and fee.`);
+  const share = `https://wa.me/?text=${encodeURIComponent(`${r.name}: ${names.join(" → ")}. See the whole route on the Seva Line map of ${site.name}, Worli: ${SL_URL}#route=${r.id}`)}`;
+  let k = 0;
+  return `<article class="sl-trip" id="route=${r.id}" data-route="${r.id}" aria-labelledby="sl-trip-${r.id}">
+<h3 id="sl-trip-${r.id}">${esc(r.name)} <span lang="mr">${esc(r.nameMr)}</span></h3>
+<p class="sl-trip-note">${esc(r.note)}</p>
+<ol class="sl-steps">${r.plan.steps.map((st) => st.type === "change"
+    ? `<li class="sl-change" data-line="${st.line}"><span class="sl-row-dot"></span><span>Change at <b>${esc(slShort(st.at))}</b> for the ${esc(slLine(st.line).name)}</span></li>`
+    : `<li class="sl-step" data-line="${st.line}" data-stop="${st.at}"><span class="sl-row-dot"><b>${++k}</b></span><span class="sl-row-t"><a href="/services/${st.at}" data-slug="${st.at}">${esc(slSvc[st.at].name)}</a><small lang="mr">${esc(slSvc[st.at].nameMr)}</small></span>${slBadge(slNet.nodes[st.at].home)}</li>`).join("")}</ol>
+<div class="btn-row"><a class="btn btn-wa" href="${book}" ${ext}>${ic("chat")}Book this journey on WhatsApp</a><a class="btn btn-ghost" href="${share}" ${ext}>${ic("share")}Share this route</a></div>
+</article>`;
+};
+
+// Home-page teaser: a little map snippet with a train, and the way in.
+const slTeaser = () => `
+<section class="sl-teaser" aria-labelledby="sl-teaser-h"><div class="wrap"><div class="sl-teaser-in">
+<div class="sl-teaser-txt"><p class="kicker">New · Seva Line</p><h2 id="sl-teaser-h">Every service, one route map</h2><p class="sl-teaser-mr" lang="mr">सेवा लाईन: सर्व सेवा, एकाच नकाशावर</p>
+<p>Our ${services.length} services drawn like a Mumbai local map. Pick a life event and the train shows which papers you need, stop by stop.</p>
+<a class="btn btn-saffron" href="/seva-line">Ride the Seva Line ${ic("arrow")}</a></div>
+<svg class="sl-teaser-map" viewBox="0 0 320 170" aria-hidden="true"><path d="M10 120H90L130 80H310" stroke="#ea6a12"/><path d="M130 8V162" stroke="#2457c5"/><path d="M130 80L95 45H12" stroke="#1f9136"/><path d="M130 80H175L215 120H310" stroke="#0f8f9a"/>
+${[[50, 120], [255, 80], [130, 30], [130, 135], [50, 45], [265, 120], [200, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#0f1f3d" stroke-width="2.6"/>`).join("")}<circle class="sl-teaser-pulse" cx="130" cy="80" r="11" fill="none" stroke="#ea6a12" stroke-width="2.5"/><circle cx="130" cy="80" r="11" fill="#fff" stroke="#0f1f3d" stroke-width="4"/>
+<g class="sl-teaser-train"><g transform="translate(240 80) scale(.8)">${trainSvg(0, 0).replace('class="sl-train" aria-hidden="true"', "")}</g></g></svg>
+</div></div></section>`;
+
+// The yellow station nameboard that opens when a station is tapped (filled in by sevaline.js).
+const slBoard = `<dialog class="slb" id="sl-board" aria-labelledby="slb-name">
+<div class="slb-top"><span class="slb-line" data-slot="line"></span><button class="slb-x" type="button" data-close aria-label="Close">×</button></div>
+<div class="slb-sign"><p class="slb-mr" lang="mr" data-slot="mr"></p><h2 id="slb-name" data-slot="name"></h2><p class="slb-plat" data-slot="plat"></p></div>
+<div class="slb-body"><p class="slb-k">First papers to bring</p><ul class="slb-docs" data-slot="docs"></ul><p class="slb-more" data-slot="more"></p>
+<div class="btn-row"><a class="btn btn-wa" data-slot="wa" href="${waGeneral}" ${ext}>${ic("chat")}WhatsApp us</a><a class="btn btn-ghost" data-slot="go" href="/services">Full checklist ${ic("arrow")}</a></div></div>
+</dialog>`;
+
+// What the script needs: station boards and the pre-planned route drawings. Everything else is in the HTML.
+const slData = () => JSON.stringify({
+  wa: site.whatsapp, name: site.name, hub: { x: SL.hub.x, y: SL.hub.y },
+  lines: Object.fromEntries(SL.lines.map((l) => [l.id, { n: l.name, c: l.color }])),
+  st: Object.fromEntries(SL.stations.map((st) => { const s = slSvc[st.slug]; return [st.slug, { n: s.name, mr: s.nameMr, l: slNet.nodes[st.slug].home, c: s.documents.length, d: s.documents.slice(0, 3), x: st.x, y: st.y }]; })),
+  routes: Object.fromEntries(slRoutes.map((r) => [r.id, { stops: r.stops, legs: r.plan.legs.map((g) => ({ l: g.line, p: g.pts })) }])),
+}).replace(/</g, "\\u003c");
+
+const slBody = () => `
+<section class="phead sl-head"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Seva Line</li></ol></nav>
+<h1>The Seva Line: every service, one route map</h1>
+<span class="mr" lang="mr">सेवा लाईन: सर्व सेवा, एकाच नकाशावर</span>
+<p class="lede">All ${services.length} of our services, drawn as a Mumbai local map. Five lines, one junction: our counter in Worli. Tap a station to see its papers, or plan the journey for a life event.</p>
+<div class="btn-row"><a class="btn btn-wa" href="https://wa.me/?text=${encodeURIComponent(`Every government certificate in Mumbai as a local train map. Find your route on the Seva Line: ${SL_URL}`)}" ${ext}>${ic("share")}Share the Seva Line</a><a class="btn btn-ghost" href="#plan">Plan your journey</a></div>
+</div></section>
+<section class="sl-sec" id="plan" aria-labelledby="plan-h"><div class="wrap">
+<div class="sl-bar"><div><p class="kicker">Plan your journey</p><h2 id="plan-h">Where is life taking you?</h2></div><p>Pick a life event. The train rides the route and lists the papers you need, in order.</p></div>
+<nav class="sl-events" aria-label="Life events">${slRoutes.map((r) => `<a class="sl-event" href="#route=${r.id}" data-route="${r.id}"><span class="sl-dots" aria-hidden="true">${[...new Set(r.plan.legs.map((g) => g.line))].map((l) => `<i data-line="${l}"></i>`).join("")}</span><b>${esc(r.name)}</b><small lang="mr">${esc(r.nameMr)}</small></a>`).join("")}</nav>
+<div class="sl-card">
+<div class="sl-desk">${mapSvg(SL, slNet, services, esc)}<div class="sl-ticker" data-ticker hidden aria-hidden="true"><b data-t-name></b><span data-t-stop></span></div></div>
+<div class="sl-mob">${slStrips()}</div>
+<p class="sl-hint">${ic("info")}<span>Tap a station to see its papers. Big white rings are interchanges, where two lines meet.</span></p>
+</div>
+<p class="sr" aria-live="polite" data-status></p>
+<div class="sl-trips">
+<div class="sl-trip-empty" data-js hidden><p><b>Pick a life event above</b> and the train will show you the way, stop by stop.</p></div>
+${slRoutes.map(slTrip).join("")}</div>
+<template id="sl-hop"><span class="sl-hop" aria-hidden="true"><svg viewBox="-8 -38 16 76" width="16" height="76">${[0, 1, 2].map((i) => `<g transform="translate(0 ${-24 + i * 24}) rotate(90)"><rect x="-11" y="-6" width="22" height="12" rx="3" fill="#fff7e6" stroke="#12306b" stroke-width="1.8"/><rect x="-11" y="2.2" width="22" height="2.4" fill="#ea6a12"/></g>`).join("")}</svg></span></template>
+</div></section><section class="sec sec-alt" aria-labelledby="here-h"><div class="wrap visit">
+<div class="panel"><h2 class="h-sm" id="here-h">${ic("pin")}You are here: ${esc(SL.hub.name)}</h2><address>${esc(site.address.line1)},<br>${esc(site.address.line2)},<br>${esc(site.address.locality)}, ${esc(site.address.city)} ${esc(site.address.postalCode)}</address>${statusPill()}
+<div class="btn-row mt-s"><a class="btn btn-primary btn-sm" href="${directions}" ${ext}>${ic("pin")}Get directions</a><a class="btn btn-wa btn-sm" href="${waGeneral}" ${ext}>${ic("chat")}WhatsApp</a><a class="btn btn-ghost btn-sm" href="${tel}">${ic("phone")}Call</a></div></div>
+<div>${disclaimer}<p class="note mt-s">The Seva Line is a way to find your way around our services. Routes show the papers people usually need; we confirm the exact list for your case before you start.</p></div>
+</div></section>
+${slBoard}
+<script type="application/json" id="sl-data">${slData()}</script>`;
+
 /* ---------------- pages ---------------- */
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -381,6 +479,7 @@ ${statsBand()}
 <div class="sec-head"><div><p class="kicker">Services</p><h2 id="services-h">Everything we help with</h2></div><p>Pick a category, then open a service to see its document checklist.</p></div>
 ${desk({ search: false, level: 3 })}
 </div></section>
+${slTeaser()}
 
 <section class="sec sec-alt" id="how" aria-labelledby="how-h"><div class="wrap">
 <div class="sec-head"><div><p class="kicker">How it works</p><h2 id="how-h">Four steps, one visit for most services</h2></div></div>
@@ -449,7 +548,7 @@ for (const s of services) {
     body: `
 <section class="phead"><div class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/services">Services</a></li><li aria-current="page">${esc(s.name)}</li></ol></nav>
-<h1>${esc(s.name)}</h1>
+<h1 class="svc-h1">${esc(s.name)}</h1>
 <span class="mr" lang="mr">${esc(s.nameMr)}</span>
 <p class="lede">${esc(s.summary)}</p>
 <div class="btn-row"><a class="btn btn-wa" href="${waSvc}" ${ext}>${ic("chat")}Ask about this on WhatsApp</a><a class="btn btn-ghost" href="${tel}">${ic("phone")}Call ${esc(site.phoneDisplay)}</a></div>
@@ -589,6 +688,16 @@ emit("/privacy-policy", "privacy-policy.html", {
 </article></div></section>`,
 });
 
+// Seva Line route map
+emit("/seva-line", "seva-line.html", {
+  title: "Seva Line: Every Service as a Mumbai Local Map | Tuljabhavani",
+  description: `All ${services.length} government services drawn as a Mumbai local train map. Pick a life event and see the certificates you need, stop by stop, in Worli.`,
+  schema: [crumbs([["Home", "/"], ["Seva Line", "/seva-line"]])],
+  og: { image: "og-seva-line.png", title: "The Seva Line: every certificate as a Mumbai local map", description: "Marriage, admission, a new shop or a new flat: see which papers you need, station by station." },
+  head: `<link rel="stylesheet" href="${asset("sevaline", "css", minCss(readFileSync(join(SRC, "sevaline.css"), "utf8")))}">\n<script src="${asset("sevaline", "js", readFileSync(join(SRC, "sevaline.js"), "utf8"))}" defer></script>`,
+  body: slBody(),
+});
+
 // 404
 write("404.html", page({
   path: "/404", title: `Page not found | ${site.name}`,
@@ -614,7 +723,7 @@ if (PAGES_URL) {
 
 write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
 write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${abs(p)}</loc><lastmod>${BUILD_DATE}</lastmod></url>`).join("\n")}\n</urlset>\n`);
-write("llms.txt", `# ${site.name}\n\n> Private government-services facilitation centre (${site.descriptor}), ${addrLine}. Phone/WhatsApp ${site.phoneDisplay}. Not a government office.\n\n## Services\n\n${services.map((s) => `- [${s.name}](${abs(svcUrl(s))}): ${s.summary}`).join("\n")}\n\n## Pages\n\n- [About](${abs("/about")})\n- [Contact and opening hours](${abs("/contact")})\n- [Privacy policy](${abs("/privacy-policy")})\n`);
+write("llms.txt", `# ${site.name}\n\n> Private government-services facilitation centre (${site.descriptor}), ${addrLine}. Phone/WhatsApp ${site.phoneDisplay}. Not a government office.\n\n## Services\n\n${services.map((s) => `- [${s.name}](${abs(svcUrl(s))}): ${s.summary}`).join("\n")}\n\n## Pages\n\n- [Seva Line route map: services by life event](${abs("/seva-line")})\n- [About](${abs("/about")})\n- [Contact and opening hours](${abs("/contact")})\n- [Privacy policy](${abs("/privacy-policy")})\n`);
 // Cloudflare Pages / Netlify config
 write("_headers", `/*
   Content-Security-Policy: ${CSP}

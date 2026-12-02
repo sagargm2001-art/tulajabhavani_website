@@ -52,6 +52,12 @@ const pairs = {
   topbar: [["white on saffron end", "#ffffff", "#c2410c"], ["white on saffron mid", "#ffffff", "#a1430f"], ["white on green mid", "#ffffff", "#1f6b37"], ["white on green end", "#ffffff", "#15803d"]],
   footer: [["footer text", "#d6deeb", "#0b1f4a"], ["footer headings", "#ffb27a", "#0b1f4a"], ["footer note", "#b8c4da", "#0b1f4a"], ["footer links", "#ffffff", "#0b1f4a"]],
   // stat cards: navy-deep + 9% white (hover state, the lightest case) = #213359
+  // Seva Line (/seva-line): line badges and chips, map labels, the yellow station board, the title box and ticker
+  sevaline: [["white on Certificate Line", "#ffffff", "#b34100"], ["white on Property Line", "#ffffff", "#1d4196"], ["white on Business Line", "#ffffff", "#13703a"], ["white on Identity Line", "#ffffff", "#5b2a86"], ["white on Suraksha Line", "#ffffff", "#0c5f68"],
+    ["Certificate ink on white", "#b34100", "#ffffff"], ["Property ink on white", "#1d4196", "#ffffff"], ["Business ink on white", "#13703a", "#ffffff"], ["Identity ink on white", "#5b2a86", "#ffffff"], ["Suraksha ink on white", "#0c5f68", "#ffffff"],
+    ["Identity ink on row hover", "#5b2a86", "#e8eef9"], ["Suraksha ink on row hover", "#0c5f68", "#e8eef9"], ["Certificate ink on row hover", "#b34100", "#e8eef9"],
+    ["map label", "#12306b", "#ffffff"], ["map Marathi label", "#4a5873", "#ffffff"], ["legend", "#0f1f3d", "#ffffff"],
+    ["board name", "#111111", "#ffd21f"], ["board platform", "#333333", "#ffd21f"], ["title box", "#ffffff", "#0b1f4a"], ["title box Marathi", "#ffb27a", "#0b1f4a"], ["title box note", "#b8c4da", "#0b1f4a"], ["picked event Marathi", "#dbe3f2", "#12306b"]],
   stats: [["stats Marathi line", "#ffb27a", "#0b1f4a"], ["stat label", "#e9eef7", "#213359"], ["stat Marathi label", "#b8c4da", "#213359"], ["stats note", "#b8c4da", "#0b1f4a"]],
 };
 for (const [mode, list] of Object.entries(pairs)) for (const [name, fg, bg] of list) {
