@@ -1,0 +1,34 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Bento Grid",
+  "theme": "solstice",
+  "axes": "light/high-contrast-serif/warm",
+  "hero": "Poster",
+  "nav": "slab",
+  "footer": "mast",
+  "imagery": "product",
+  "photos": [],
+  "entry": "none",
+  "fingerprint": "bento/poster/slab/mast/product/restrained",
+  "sections": [
+   "Poster hero (the certificates standing on the dusk field)",
+   "Bento (finder, figures, four reasons)",
+   "Rail (the certificate deck)",
+   "Rows on the ink band (how it works)",
+   "Split (address and map beside the ruled hours)",
+   "Rows (questions)"
+  ],
+  "signature": "the certificate itself, three standing in the low light, the deck of 29 behind them",
+  "waived": [
+   "29",
+   "39b",
+   "72"
+  ],
+  "prompt": "a neighbourhood government certificate help centre in Worli, Mumbai: a document checklist for each certificate, and a call or WhatsApp to start",
+  "draw": "3ec443",
+  "date": "2026-12-02"
+ }
+]

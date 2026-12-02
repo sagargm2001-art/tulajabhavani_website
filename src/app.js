@@ -300,6 +300,15 @@
     stats.forEach((el) => io.observe(el));
   }
 
+  /* ---------- contact bar (phones): on the home page it waits until the hero's own buttons scroll away ---------- */
+  const heroActs = $(".hero .btn-row");
+  if (heroActs && $(".fab") && "IntersectionObserver" in window) {
+    document.documentElement.classList.add("bar-waits");
+    new IntersectionObserver(([en]) => {
+      document.documentElement.classList.toggle("past-hero", !en.isIntersecting && en.boundingClientRect.top < 0);
+    }).observe(heroActs);
+  }
+
   /* ---------- map facade (no Google requests until asked) ---------- */
   $$("[data-map]").forEach((btn) => btn.addEventListener("click", () => {
     const box = btn.closest(".map");

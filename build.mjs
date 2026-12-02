@@ -75,7 +75,7 @@ const nice = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 1
 const hoursSummary = (() => {
   const open = site.hours.week.filter((d) => d.open);
   const same = open.every((d) => d.open === open[0].open && d.close === open[0].close);
-  if (same && open.length === 6 && !site.hours.week[6].open) return `Mon–Sat, ${nice(open[0].open)} – ${nice(open[0].close)}`;
+  if (same && open.length === 6 && !site.hours.week[6].open) return `Mon to Sat, ${nice(open[0].open)} to ${nice(open[0].close)}`;
   return "See opening hours";
 })();
 if (!site.hours.confirmed) warnings.push("Opening hours are sample values (site.json → hours.confirmed = false).");
@@ -122,7 +122,17 @@ const ic = (n, label) => `<svg class="ico" ${label ? `role="img" aria-label="${e
 
 /* ---------------- assets ---------------- */
 const minCss = (c) => c.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{};,>])\s*/g, "$1").replace(/;}/g, "}").replace(/:\s+/g, ":").trim();
-const css = minCss(readFileSync(join(SRC, "styles.css"), "utf8"));
+// Fonts (Solstice: Yeseva One, Archivo, Archivo Narrow; OFL, latin subset from Fontsource) are self-hosted with a hash in the name.
+const fontFiles = {};
+const fontUrl = (file) => { const buf = readFileSync(join(SRC, "fonts", file)); const rel = `assets/f/${file.replace(/\.woff2$/, "")}.${sha(buf, "hex").slice(0, 8)}.woff2`; fontFiles[rel] = buf; return "/" + rel; };
+const FONTS = [["Yeseva One", 400, "yeseva-one-latin-400-normal.woff2"], ["Archivo", 400, "archivo-latin-400-normal.woff2"], ["Archivo", 500, "archivo-latin-500-normal.woff2"], ["Archivo Narrow", 600, "archivo-narrow-latin-600-normal.woff2"]];
+const fontFace = FONTS.map(([fam, w, f]) => `@font-face{font-family:"${fam}";font-style:normal;font-weight:${w};font-display:swap;src:url(${fontUrl(f)}) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`).join("");
+const fontPreload = `<link rel="preload" as="font" type="font/woff2" href="${fontUrl(FONTS[0][2])}" crossorigin>`;
+// styles.css starts with the Hallmark stamp and @imports tokens.css + base.css; inline them in that order as one block.
+const stylesSrc = readFileSync(join(SRC, "styles.css"), "utf8");
+// page() collapses indented lines, so the stamp is collapsed the same way here or the CSP hash would not match
+const stampBlock = stylesSrc.slice(0, stylesSrc.indexOf("@import")).trim().replace(/\r/g, "").replace(/\n\s+/g, "\n");
+const css = stampBlock + "\n" + fontFace + minCss(["tokens.css", "base.css"].map((f) => readFileSync(join(SRC, f), "utf8")).join("\n") + readFileSync(join(SRC, "styles.css"), "utf8").replace(/^@import[^;]+;\s*$/gm, ""));
 const js = readFileSync(join(SRC, "app.js"), "utf8");
 const jsName = `assets/app.${sha(js, "hex").slice(0, 10)}.js`;
 const siteData = JSON.stringify({ name: site.name, phone: site.phoneDisplay, whatsapp: site.whatsapp, hours: site.hours.week });
@@ -156,11 +166,11 @@ const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replac
 const NAV = [["/services", "Services"], ["/#how", "How it works"], ["/about", "About"], ["/contact", "Contact"]];
 const header = (path) => `
 <a class="skip" href="#main">Skip to content</a>
-<div class="topbar"><div class="wrap"><div class="topbar-l"><a href="${tel}">${ic("phone")}${esc(site.phoneDisplay)}</a><a href="${waGeneral}" ${ext}>${ic("chat")}WhatsApp</a></div><div class="topbar-r">${esc(hoursSummary)} · Worli${branches.length ? " & " + branches.map((b) => esc(b.locality)).join(", ") : ""}</div></div></div>
-<header class="hdr"><div class="wrap">
-<a class="brand" href="/" aria-label="${esc(site.name)}, home">${logoImg({ w: 86, sizes: "(min-width: 1080px) 86px, (min-width: 720px) 77px, 62px", alt: "" })}<span class="brand-txt"><b>${esc(site.name)}</b><small>${esc(site.descriptor)}</small></span></a>
+<header class="hdr"><div class="container">
+<a class="brand" href="/" aria-label="${esc(site.name)}, home">${logoImg({ w: 56, sizes: "(min-width: 960px) 56px, 44px", alt: "" })}<span class="brand-txt"><b>${esc(site.name)}</b><small>${esc(site.descriptor)}${branches.length ? ` and ${branches.map((b) => esc(b.locality)).join(", ")}` : ""}</small></span></a>
 <nav class="nav" aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
 <div class="tools">
+${statusPill()}
 <button class="iconbtn" id="textsize" type="button" aria-pressed="false" title="Larger text"><span aria-hidden="true">A+</span><span class="sr">Larger text</span></button>
 <a class="btn btn-primary btn-sm hdr-call" href="${tel}">${ic("phone")}${esc(site.phoneDisplay)}</a>
 <details class="menu"><summary class="iconbtn" aria-label="Menu">${ic("menu")}</summary><div class="menu-pop">${NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}<a href="${tel}">Call ${esc(site.phoneDisplay)}</a></div></details>
@@ -169,16 +179,19 @@ const header = (path) => `
 
 const disclaimer = `<div class="notice">${ic("info")}<p><strong>${esc(site.name)} is a private facilitation centre, not a government office.</strong> We help you prepare and file applications. Government fees are charged as per the official rate, plus our service charge${site.centreId ? `. Centre ID: ${esc(site.centreId)}` : ""}.</p></div>`;
 
-// Floating Call + WhatsApp buttons (the old site had these too). `waHref` lets a service page prefill its own message.
+// The sticky contact bar on phones: today's hours, Call and WhatsApp (it replaces the old floating buttons).
+// `waHref` lets a service page prefill its own message. On wide screens the slab nav carries the status and the call.
 const fab = (waHref) => `<nav class="fab" aria-label="Quick contact">
-<a class="fab-btn fab-call" href="${tel}" aria-label="Call ${esc(site.phoneDisplay)}"><span class="fab-lbl" aria-hidden="true">Call ${esc(site.phoneDisplay)}</span><span class="fab-ico">${ic("phone")}</span></a>
-<a class="fab-btn fab-wa" href="${waHref}" ${ext} aria-label="Chat on WhatsApp"><span class="fab-lbl" aria-hidden="true">Chat on WhatsApp</span><span class="fab-ico">${ic("whatsapp")}</span></a>
+${statusPill()}
+<a class="fab-btn fab-call" href="${tel}" aria-label="Call ${esc(site.phoneDisplay)}"><span class="fab-ico">${ic("phone")}</span><span class="fab-lbl" aria-hidden="true">Call</span></a>
+<a class="fab-btn fab-wa" href="${waHref}" ${ext} aria-label="Chat on WhatsApp"><span class="fab-ico">${ic("whatsapp")}</span><span class="fab-lbl" aria-hidden="true">WhatsApp</span></a>
 </nav>`;
 
 const footer = (waHref = waGeneral) => `
-<footer class="ftr"><div class="wrap">
+<footer class="ftr"><div class="container">
+<div class="ftr-mast"><div class="ftr-logo">${logoImg({ w: 72 })}</div><h2 class="ftr-name">${esc(site.name)}</h2></div>
 <div class="ftr-grid">
-<div><div class="ftr-logo">${logoImg({ w: 124 })}</div><h2>${esc(site.name)}</h2><address>${esc(site.address.line1)},<br>${esc(site.address.line2)},<br>${esc(site.address.locality)}, ${esc(site.address.city)} ${esc(site.address.postalCode)}</address>
+<div><address>${esc(site.address.line1)},<br>${esc(site.address.line2)},<br>${esc(site.address.locality)}, ${esc(site.address.city)} ${esc(site.address.postalCode)}</address>
 <ul><li><a href="${tel}">Call ${esc(site.phoneDisplay)}</a></li><li><a href="${waGeneral}" ${ext}>WhatsApp ${esc(site.phoneDisplay)}</a></li>${site.email ? `<li><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></li>` : ""}<li>${esc(hoursSummary)}</li></ul>${branches.map((b) => `<p class="mt-s"><strong>${esc(b.name)}</strong><br>${esc(b.line1)}, ${esc(b.locality)}, ${esc(b.city)} ${esc(b.postalCode)}</p>`).join("")}</div>
 <div><h2>Certificates</h2><ul>${services.filter((s) => s.category === "cert").slice(0, 6).map((s) => `<li><a href="${svcUrl(s)}">${esc(s.name)}</a></li>`).join("")}</ul></div>
 <div><h2>Licences &amp; legal</h2><ul>${services.filter((s) => ["biz", "legal"].includes(s.category) && s.popular).concat(services.filter((s) => s.slug === "udyam-registration-msme")).slice(0, 6).map((s) => `<li><a href="${svcUrl(s)}">${esc(s.name)}</a></li>`).join("")}<li><a href="/services">All ${services.length} services</a></li></ul></div>
@@ -216,7 +229,7 @@ function page({ path, title, description, body, schema = [], ogType = "website",
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
-<meta name="theme-color" content="#12306b">${PAGES_URL ? '\n<meta name="robots" content="noindex">' : ""}
+<meta name="theme-color" content="#3a1e0e">${PAGES_URL ? '\n<meta name="robots" content="noindex">' : ""}
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}">
@@ -231,6 +244,7 @@ function page({ path, title, description, body, schema = [], ogType = "website",
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+${fontPreload}
 ${head}
 <style>${css}</style>
 <script src="/${jsName}" defer></script>
@@ -277,7 +291,7 @@ ${groups.map((g) => `<section class="desk-panel" id="panel-${g.key}" data-panel=
 <div class="empty" data-empty><p><strong>No service matched your search.</strong></p><p>We handle many more government services. Tell us what you need.</p><a class="btn btn-wa" href="${waGeneral}" ${ext}>${ic("chat")}Ask on WhatsApp</a></div>
 </div>
 </div>
-<p class="desk-foot">Can't find your service? <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a>${search ? "" : ` · <a href="/services">Browse all ${services.length} services</a>`}</p>
+<p class="desk-foot">Can't find your service? <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a>.${search ? "" : ` Or <a href="/services">browse all ${services.length} services</a>.`}</p>
 </div>`;
 };
 
@@ -290,8 +304,24 @@ const asset = (name, ext, content) => { const rel = `assets/${name}.${sha(conten
    coverflow (wide screens); tap a card to flip it for the document list and a WhatsApp button.
    Without JS it is a scroll-snap row of card links. The crest and seal are the centre's own marks, not government ones. */
 const deckHead = () => `<link rel="stylesheet" href="${asset("deck", "css", minCss(readFileSync(join(SRC, "deck.css"), "utf8")))}">\n<script src="${asset("deck", "js", readFileSync(join(SRC, "deck.js"), "utf8"))}" defer></script>`;
+const deckOrder = [...services.filter((s) => s.popular), ...services.filter((s) => !s.popular)];
+// The face of one certificate: shared by the deck cards and the three standing in the home hero.
+const certFace = (s) => {
+  const cat = site.categories[s.category];
+  const size = s.name.length > 34 ? " dc-xl" : s.name.length > 24 ? " dc-l" : "";
+  const fee = s.fee != null ? `₹${Number(s.fee).toLocaleString("en-IN")}+` : "Ask us";
+  return `<div class="dc-frame">
+<div class="dc-top"><span>${esc(cat.name)}</span></div>
+<svg class="dc-crest" aria-hidden="true"><use href="#dk-crest"/></svg>
+<h3 class="dc-name${size}">${esc(s.name)}</h3><p class="dc-mr" lang="mr">${esc(s.nameMr)}</p>
+<div class="dc-rule" aria-hidden="true"></div>
+<div class="dc-facts"><p><b>${s.documents.length}</b>documents</p><p><b>${fee}</b>fee</p>${s.processingTime ? `<p><b>${esc(s.processingTime)}</b>time</p>` : ""}</div>
+<p class="dc-sum">${esc(s.summary)}</p>
+<div class="dc-foot"><p class="dc-sign"><span aria-hidden="true">Tuljabhavani</span>Tuljabhavani Enterprises, Worli</p><svg class="dc-seal" aria-hidden="true"><use href="#dk-seal"/></svg></div>
+</div>`;
+};
 const deck = () => {
-  const order = [...services.filter((s) => s.popular), ...services.filter((s) => !s.popular)];
+  const order = deckOrder;
   const f1 = (n) => n.toFixed(1);
   // seal: a serrated wax rosette; crest: "TE" monogram between two leaf sprigs
   const star = Array.from({ length: 48 }, (_, k) => { const a = (Math.PI * k) / 24 - Math.PI / 2, r = k % 2 ? 28.6 : 31.5; return `${f1(40 + r * Math.cos(a))},${f1(40 + r * Math.sin(a))}`; }).join(" ");
@@ -300,14 +330,14 @@ const deck = () => {
     const ang = (Math.atan2(-Math.sin(t), side * Math.cos(t)) * 180) / Math.PI + side * 22;
     return `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="4.6" ry="1.9" transform="rotate(${f1(ang)} ${f1(x)} ${f1(y)})"/>`;
   })).join("");
+  // colours come from deck.css classes (sl-*, cr-*), which read the Solstice tokens
   const defs = `<svg class="sprite" width="0" height="0" aria-hidden="true"><defs>
-<radialGradient id="dk-wax" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#f7934a"/><stop offset=".5" stop-color="#d9541a"/><stop offset="1" stop-color="#9c3208"/></radialGradient>
 <path id="dk-top" d="M23 40a17 17 0 0 1 34 0"/><path id="dk-bot" d="M19.5 40a20.5 20.5 0 0 0 41 0"/>
-<symbol id="dk-seal" viewBox="0 0 80 100"><path d="M27 56 15 96l8.5-6 7 8.5L39 61z" fill="#9c3208"/><path d="M53 56l12 40-8.5-6-7 8.5L41 61z" fill="#c2410c"/><polygon points="${star}" fill="url(#dk-wax)"/><circle cx="40" cy="40" r="24.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".8"/><circle cx="40" cy="40" r="14.2" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".6" stroke-dasharray="1 1.5"/><g font-family="Georgia,serif" font-size="5.4" font-weight="700" letter-spacing="1" fill="#fff"><text><textPath href="#dk-top" startOffset="50%" text-anchor="middle">CHECKED</textPath></text><text><textPath href="#dk-bot" startOffset="50%" text-anchor="middle">TULJABHAVANI</textPath></text></g><path d="M33.5 40.5l4.6 4.6 9-9.6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="dk-crest" viewBox="0 0 72 50"><g fill="currentColor">${leaves}</g><circle cx="36" cy="25" r="16.5" fill="#12306b"/><circle cx="36" cy="25" r="13.8" fill="none" stroke="#ffc928" stroke-width=".9"/><circle cx="36" cy="25" r="18.6" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="1.2 1.6"/><text x="36" y="29.6" text-anchor="middle" font-family="Georgia,serif" font-size="13" font-weight="700" fill="#fff" letter-spacing=".6">TE</text></symbol>
+<symbol id="dk-seal" viewBox="0 0 80 100"><path class="sl-tail" d="M27 56 15 96l8.5-6 7 8.5L39 61z"/><path class="sl-tail" d="M53 56l12 40-8.5-6-7 8.5L41 61z"/><polygon class="sl-rose" points="${star}"/><circle class="sl-ring" cx="40" cy="40" r="24.5" stroke-width=".8"/><g class="sl-text" font-size="5.4" letter-spacing=".6"><text><textPath href="#dk-top" startOffset="50%" text-anchor="middle">Checked</textPath></text><text><textPath href="#dk-bot" startOffset="50%" text-anchor="middle">Tuljabhavani</textPath></text></g><path class="sl-tick" d="M33.5 40.5l4.6 4.6 9-9.6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dk-crest" viewBox="0 0 72 50"><g fill="currentColor">${leaves}</g><circle class="cr-disc" cx="36" cy="25" r="16.5"/><circle class="cr-ring" cx="36" cy="25" r="13.8" stroke-width=".9"/><circle class="cr-dots" cx="36" cy="25" r="18.6" stroke-width=".8" stroke-dasharray="1.2 1.6"/><text class="cr-text" x="36" y="29.6" text-anchor="middle" font-size="13" letter-spacing=".6">TE</text></symbol>
 </defs></svg>`;
   const card = (s, i) => {
-    const cat = site.categories[s.category], no = String(i + 1).padStart(2, "0"), id = `dk-${s.slug}`;
+    const id = `dk-${s.slug}`;
     // as many documents as fit on the back (about 38 characters a line, at most 2 lines each)
     const shown = [];
     for (let lines = 0, k = 0; k < s.documents.length && shown.length < 5; k++) {
@@ -316,21 +346,11 @@ const deck = () => {
       shown.push(s.documents[k]); lines += l;
     }
     const more = s.documents.length - shown.length;
-    const size = s.name.length > 34 ? " dc-xl" : s.name.length > 24 ? " dc-l" : "";
-    const fee = s.fee != null ? `₹${Number(s.fee).toLocaleString("en-IN")}+` : "Ask us";
     const msg = wa(`Hello ${site.name}, I need help with ${s.name}. Please tell me the documents and fee.`);
     return `<li class="dcard" data-c="${s.category}" data-pop="${s.popular ? 1 : 0}" data-name="${esc(s.name)}" data-docs="${s.documents.length}"><div class="dcard-in">
-<a class="dcard-face dcard-front" href="${svcUrl(s)}" draggable="false"><div class="dc-frame">
-<div class="dc-top"><span>${esc(cat.name)}</span><span class="dc-no">Nº ${no}</span></div>
-<svg class="dc-crest" aria-hidden="true"><use href="#dk-crest"/></svg>
-<h3 class="dc-name${size}">${esc(s.name)}</h3><p class="dc-mr" lang="mr">${esc(s.nameMr)}</p>
-<div class="dc-rule" aria-hidden="true"></div>
-<div class="dc-facts"><p><b>${s.documents.length}</b>documents</p><p><b>${fee}</b>fee</p>${s.processingTime ? `<p><b>${esc(s.processingTime)}</b>time</p>` : ""}</div>
-<p class="dc-sum">${esc(s.summary)}</p>
-<div class="dc-foot"><p class="dc-sign"><span aria-hidden="true">Tuljabhavani</span>Tuljabhavani Enterprises · Worli</p><svg class="dc-seal" aria-hidden="true"><use href="#dk-seal"/></svg></div>
-</div></a>
+<a class="dcard-face dcard-front" href="${svcUrl(s)}" draggable="false">${certFace(s)}</a>
 <div class="dcard-face dcard-back" id="${id}" hidden><div class="dc-frame">
-<div class="dc-top"><span lang="mr">आवश्यक कागदपत्रे</span><span class="dc-no">Nº ${no}</span></div>
+<div class="dc-top"><span lang="mr">आवश्यक कागदपत्रे</span></div>
 <h4 class="dc-bh">Documents you need</h4><p class="dc-bfor">for ${esc(s.name)}</p>
 <ul class="dc-docs">${shown.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>
 ${more > 0 ? `<p class="dc-more">+ ${more} more on the full checklist</p>` : ""}
@@ -352,12 +372,14 @@ ${more > 0 ? `<p class="dc-more">+ ${more} more on the full checklist</p>` : ""}
 <div class="deck-tools" data-js hidden><button class="btn btn-ghost btn-sm" type="button" data-flipcur>Flip card</button><button class="btn btn-ghost btn-sm" type="button" data-shuffle>Shuffle</button></div>
 <p class="deck-tip" data-js hidden><span class="tip-touch">Swipe for more. Tap a card to see the documents.</span><span class="tip-mouse">Drag, use the arrows or the ← → keys. Click a card to flip it.</span></p>
 </div>
-<p class="desk-foot deck-foot"><a href="/services">View all ${services.length} services as a list</a> · Can't find yours? <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a></p>`;
+<p class="desk-foot deck-foot"><a href="/services">View all ${services.length} services as a list</a>. Can't find yours? <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a>.</p>`;
 };
 
-const hoursTable = () => `<table class="hours"><caption class="sr">Opening hours</caption><tbody>${site.hours.week.map((d) => `<tr data-day="${d.day}"><th scope="row">${d.day}</th><td>${d.open ? `${nice(d.open)} – ${nice(d.close)}` : "Closed"}</td></tr>`).join("")}</tbody></table>${site.hours.confirmed ? "" : '<p class="note">Hours are being confirmed. Please call before visiting.</p>'}`;
+const hoursTable = () => `<table class="hours"><caption class="sr">Opening hours</caption><tbody>${site.hours.week.map((d) => `<tr data-day="${d.day}"><th scope="row">${d.day}</th><td>${d.open ? `${nice(d.open)} to ${nice(d.close)}` : "Closed"}</td></tr>`).join("")}</tbody></table>${site.hours.confirmed ? "" : '<p class="note">Hours are being confirmed. Please call before visiting.</p>'}`;
 
 const branchHtml = () => branches.map((b) => `<p class="branch"><strong>${esc(b.name)}</strong>${esc(b.line1)}, ${esc(b.locality)}, ${esc(b.city)} ${esc(b.postalCode)}</p>`).join("");
+// keep each comma-separated part of an address on one line
+const nw = (s) => s.split(", ").map((p) => `<span class="nw">${esc(p)}</span>`).join(", ");
 const statusPill = () => `<p class="status" data-status><i aria-hidden="true"></i><span>${esc(hoursSummary)}</span></p>`;
 
 const mapBox = () => `<div class="map"><div class="map-bg" aria-hidden="true"></div><div class="map-pin">${ic("pin")}<p><strong>${esc(site.address.locality)}, ${esc(site.address.city)} ${esc(site.address.postalCode)}</strong><br><span class="note">Near Kasturba Gandhi Nagar</span></p><div class="btn-row"><a class="btn btn-primary btn-sm" href="${directions}" ${ext}>${ic("pin")}Get directions</a><button class="btn btn-ghost btn-sm" type="button" data-map="${esc(mapEmbed)}">Show map here</button></div></div></div>`;
@@ -368,7 +390,7 @@ const steps = [
   ["We file and follow up", "We submit the application, track it and update you on WhatsApp."],
   ["Collect your certificate", "We let you know when it is ready to collect or download."],
 ];
-const stepsHtml = `<ol class="steps">${steps.map(([h, p]) => `<li class="reveal"><h3>${h}</h3><p>${p}</p></li>`).join("")}</ol>`;
+const stepsHtml = `<ol class="steps">${steps.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join("")}</ol>`;
 
 const enquiryForm = (preset = "") => `
 <form class="form" data-enquiry action="https://wa.me/${site.whatsapp}" method="get" target="_blank" novalidate>
@@ -394,7 +416,7 @@ const faqHtml = `<div class="faq">${faqs.map(([q, a]) => `<details><summary>${es
 const faqSchema = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
 
 const carousel = (list) => list.length ? `
-<section class="banners" aria-roledescription="carousel" aria-label="Highlights from ${esc(site.name)}"><div class="wrap"><div class="car" data-carousel>
+<section class="banners" aria-roledescription="carousel" aria-label="Highlights from ${esc(site.name)}"><div class="container"><div class="car" data-carousel>
 <div class="car-track" role="group" aria-label="Banners" tabindex="0">${list.map((b, i) => `<figure class="car-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}">${bannerImg(b, { eager: i === 0 })}</figure>`).join("")}</div>
 ${list.length > 1 ? `<button class="car-btn car-prev" type="button" data-js hidden aria-label="Previous banner">${ic("arrow")}</button><button class="car-btn car-next" type="button" data-js hidden aria-label="Next banner">${ic("arrow")}</button>
 <div class="car-bar" data-js hidden>${list.map((b, i) => `<button class="car-dot" type="button" aria-label="Show banner ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("")}<button class="car-pause" type="button">Pause</button></div>` : ""}
@@ -409,83 +431,85 @@ const emit = (path, file, opts) => { write(file, page({ path, ...opts })); if (p
 
 // Trust numbers band (home + about). The final figure is in the HTML; app.js counts up to it once, on scroll.
 const inr = new Intl.NumberFormat("en-IN");
-const statsBand = () => {
+// The owner's figures (from the old site, carried as found). Solstice keeps still: printed, not counted up.
+const statsInner = (h = "h2") => {
   const items = site.stats?.items || [];
   if (!items.length) return "";
-  return `
-<section class="stats" aria-labelledby="stats-h"><div class="wrap">
-<div class="stats-head"><h2 id="stats-h">Trusted by thousands of applicants in Mumbai</h2><p lang="mr">मुंबईतील हजारो अर्जदारांचा विश्वास</p></div>
+  return `<div class="stats-head"><${h} id="stats-h">Trusted by thousands of applicants in Mumbai</${h}><p lang="mr">मुंबईतील हजारो अर्जदारांचा विश्वास</p></div>
 <ul class="stats-grid">${items.map((it) => {
     const n = it.value === "years" ? years : Number(it.value), plus = it.value === "years" ? "" : "+";
-    return `<li class="stat"><span class="stat-ico">${ic(it.icon)}</span><b class="stat-n" data-stat="${n}" data-suffix="${plus}">${inr.format(n)}${plus}</b><span class="stat-l">${esc(it.label)}</span><small lang="mr">${esc(it.labelMr)}</small></li>`;
+    return `<li class="stat"><b class="stat-n">${inr.format(n)}${plus}</b><span class="stat-l">${esc(it.label)}</span><small lang="mr">${esc(it.labelMr)}</small></li>`;
   }).join("")}</ul>
-${site.stats.asOf ? `<p class="stats-note">From our centre's records, ${esc(site.stats.asOf)}.</p>` : ""}
-</div></section>`;
+${site.stats.asOf ? `<p class="stats-note">From our centre's records, ${esc(site.stats.asOf)}.</p>` : ""}`;
 };
+const statsBand = () => (site.stats?.items?.length ? `
+<section class="sec stats" aria-labelledby="stats-h"><div class="container"><div class="tile tile-figs-wide">${statsInner("h2")}</div></div></section>` : "");
 
 // Home
+// the three certificates standing in the hero: the front one (last) is a link to its checklist
+const HERO_CERTS = ["income-certificate-document-education", "domicile-certificate-document", "caste-certificate-document"].map((slug) => services.find((s) => s.slug === slug)).filter(Boolean);
 const QUICK = [["Caste", "caste"], ["Income", "income"], ["Domicile", "domicile"], ["PAN card", "pan"], ["Rent agreement", "leave license"], ["Name change", "gazette"]];
 emit("/", "index.html", {
   title: `Aaple Sarkar Seva Kendra in Worli | ${site.name}`,
   description: `Caste, income, domicile, PAN, passport, Gumasta and 20+ government services in Worli, Mumbai. Documents checked, filed and followed up. Call ${site.phoneDisplay}.`,
   schema: [business, faqSchema],
-  head: (site.banners?.home?.length ? preloadBanner(site.banners.home[0]) : "") + deckHead(),
+  head: deckHead(),
   body: `
-${carousel(site.banners?.home || [])}
-<section class="hero"><div class="wrap hero-grid">
-<div>
-<p class="eyebrow">${ic("pin")}${esc(site.descriptor)}, Mumbai</p>
-<h1>Government certificates and documents, <span class="hl">handled properly.</span></h1>
-<p class="lede">Caste, income, domicile, PAN, passport, Gumasta, rent agreements and ${services.length - 7} more services. We check your documents before filing, submit the application, and follow it up until it is issued.</p>
+<section class="hero" aria-labelledby="hero-h"><div class="container hero-grid">
+<div class="hero-txt">
+<h1 id="hero-h">Government certificates and documents,<br> handled properly.</h1>
+<p class="lead">${esc(site.descriptor)}: every document checked before filing.</p>
 <div class="btn-row"><a class="btn btn-wa" href="${waGeneral}" ${ext}>${ic("chat")}WhatsApp us</a><a class="btn btn-ghost" href="${tel}">${ic("phone")}Call ${esc(site.phoneDisplay)}</a></div>
-<ul class="trust"><li>${ic("check")}Serving Worli since ${site.since}</li><li>${ic("check")}Documents checked before filing</li><li>${ic("check")}Help in Marathi, Hindi and English</li></ul>
-<div class="mt-s">${statusPill()}</div>
+<div class="hero-status">${statusPill()}</div>
 </div>
-<div class="finder">
-<h2>What do you need?</h2>
+<div class="hero-certs">${HERO_CERTS.map((s, i) => i === HERO_CERTS.length - 1
+    ? `<a class="cert" href="${svcUrl(s)}" aria-label="${esc(s.name)}: ${s.documents.length} documents. Open the checklist">${certFace(s)}</a>`
+    : `<div class="cert" aria-hidden="true">${certFace(s)}</div>`).join("")}</div>
+</div></section>
+
+<section class="sec" aria-labelledby="why-h"><div class="container">
+<div class="sec-head"><h2 id="why-h">Less running around, fewer rejections</h2><p>Serving Worli since ${site.since}.</p></div>
+<div class="bento">
+<div class="tile tile-find finder">
+<h3>What do you need?</h3>
 <div class="search"><label class="sr" for="finder-q">Search all services</label>${ic("search")}<input id="finder-q" type="search" placeholder="Type a service, e.g. caste" autocomplete="off" enterkeyhint="go" aria-controls="finder-results"></div>
 <div class="quick" aria-label="Popular searches">${QUICK.map(([t, q]) => `<a href="/services?q=${encodeURIComponent(q)}" data-fill="${esc(q)}">${t}</a>`).join("")}</div>
 <ul class="results" id="finder-results" aria-label="Matching services">${services.map((s) => `<li data-k="${esc(kw(s))}" data-pop="${s.popular ? 1 : 0}"${s.popular ? "" : " hidden"}><a href="${svcUrl(s)}"><span>${esc(s.name)}</span><small>${s.documents.length} documents</small></a></li>`).join("")}</ul>
 <p class="finder-foot" id="finder-none" hidden>No match. <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a>, we handle many more services.</p>
 <p class="finder-foot"><a href="/services">See all ${services.length} services</a></p>
 </div>
+${site.stats?.items?.length ? `<div class="tile tile-figs">${statsInner("h3")}</div>` : ""}
+<div class="tile tile-a"><h3>Documents checked first</h3><p>We go through every paper before filing, so your application is not sent back for a missing document.</p></div>
+<div class="tile tile-b tile-lang"><h3>Help in your language</h3><p class="langs"><span lang="mr">मराठी</span><span lang="hi">हिंदी</span><span>English</span></p><p>We explain forms and requirements in Marathi, Hindi or English, whichever you prefer.</p></div>
+<div class="tile tile-c"><h3>Updates on WhatsApp</h3><p>No need to keep calling or visiting. We message you when there is progress or when we need something.</p></div>
+<div class="tile tile-d"><h3>Clear about cost</h3><p>You know the government fee and our service charge before we start. No surprises later.</p></div>
+</div>
 </div></section>
-${statsBand()}
-<section class="sec deck-sec" id="services" aria-labelledby="services-h"><div class="wrap">
-<div class="sec-head"><div><p class="kicker">Services</p><h2 id="services-h">Everything we help with</h2></div><p>Swipe through our ${services.length} service cards. Tap one to see the documents you need.</p></div>
+
+<section class="deck-sec sec-rule-top" id="services" aria-labelledby="services-h"><div class="container">
+<div class="sec-head"><h2 id="services-h">Everything we help with</h2><p>Swipe through our ${services.length} service cards. Tap one to see the documents you need.</p></div>
 ${deck()}
 </div></section>
 
-<section class="sec sec-alt" id="how" aria-labelledby="how-h"><div class="wrap">
-<div class="sec-head"><div><p class="kicker">How it works</p><h2 id="how-h">Four steps, one visit for most services</h2></div></div>
+<section class="band-ink" id="how" aria-labelledby="how-h"><div class="container">
+<div class="sec-head"><h2 id="how-h">Four steps, one visit for most services</h2></div>
 ${stepsHtml}
 </div></section>
 
-<section class="sec" aria-labelledby="why-h"><div class="wrap">
-<div class="sec-head"><div><p class="kicker">Why people come to us</p><h2 id="why-h">Less running around, fewer rejections</h2></div></div>
-<div class="feats">
-<div class="feat reveal"><span class="card-ico">${ic("list")}</span><div><h3>Documents checked first</h3><p>We go through every paper before filing, so your application is not sent back for a missing document.</p></div></div>
-<div class="feat reveal"><span class="card-ico">${ic("bell")}</span><div><h3>Updates on WhatsApp</h3><p>No need to keep calling or visiting. We message you when there is progress or when we need something.</p></div></div>
-<div class="feat reveal"><span class="card-ico">${ic("lang")}</span><div><h3>Help in your language</h3><p>We explain forms and requirements in Marathi, Hindi or English, whichever you prefer.</p></div></div>
-<div class="feat reveal"><span class="card-ico">${ic("shield")}</span><div><h3>Clear about cost</h3><p>You know the government fee and our service charge before we start. No surprises later.</p></div></div>
-</div>
-</div></section>
-
-<section class="sec sec-alt" id="visit" aria-labelledby="visit-h"><div class="wrap">
-<div class="sec-head"><div><p class="kicker">Visit us</p><h2 id="visit-h">Walk in at Worli</h2></div>${statusPill()}</div>
-<div class="visit">
-<div class="panel"><h3>${ic("pin")}Address</h3><address>${esc(site.address.line1)},<br>${esc(site.address.line2)},<br>${esc(site.address.locality)}, ${esc(site.address.city)} ${esc(site.address.postalCode)}</address>
+<section class="sec" id="visit" aria-labelledby="visit-h"><div class="container visit">
+<div class="visit-addr">
+<h2 id="visit-h">Walk in at Worli</h2>
+<address>${nw(site.address.line1)},<br>${nw(site.address.line2)},<br>${nw(`${site.address.locality}, ${site.address.city} ${site.address.postalCode}`)}</address>
 ${branchHtml()}
-<h3>${ic("clock")}Opening hours</h3>${hoursTable()}
-<div class="btn-row mt-s"><a class="btn btn-primary btn-sm" href="${tel}">${ic("phone")}Call</a><a class="btn btn-wa btn-sm" href="${waGeneral}" ${ext}>${ic("chat")}WhatsApp</a></div></div>
+<div class="btn-row"><a class="btn btn-wa" href="${waGeneral}" ${ext}>${ic("chat")}WhatsApp</a><a class="btn btn-ghost" href="${tel}">${ic("phone")}Call</a></div>
 ${mapBox()}
 </div>
+<div class="well"><h3>Opening hours</h3>${statusPill()}${hoursTable()}</div>
 </div></section>
 
-<section class="sec" id="faq" aria-labelledby="faq-h"><div class="wrap">
-<div class="sec-head"><div><p class="kicker">Questions</p><h2 id="faq-h">Before you visit</h2></div></div>
-${faqHtml}
-<div class="mt maxw">${disclaimer}</div>
+<section class="sec sec-l" id="faq" aria-labelledby="faq-h"><div class="container faq-wrap">
+<h2 id="faq-h">Before you visit</h2>
+<div>${faqHtml}<div class="mt">${disclaimer}</div></div>
 </div></section>`,
 });
 
@@ -495,12 +519,12 @@ emit("/services", "services.html", {
   description: `All ${services.length} services at our Worli centre: caste, income, domicile and EWS certificates, Gumasta, Udyam, PAN, passport, notary and rent agreements.`,
   schema: [crumbs([["Home", "/"], ["Services", "/services"]]), { "@context": "https://schema.org", "@type": "ItemList", itemListElement: services.map((s, i) => ({ "@type": "ListItem", position: i + 1, url: abs(svcUrl(s)), name: s.name })) }],
   body: `
-<section class="phead"><div class="wrap">
+<section class="phead"><div class="container">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Services</li></ol></nav>
 <h1>All services</h1>
 <p class="lede">Search, or pick a category, then open a service to see its document checklist.</p>
 </div></section>
-<section class="sec pt-xs"><div class="wrap">${desk({ search: true, level: 2 })}</div></section>`,
+<section class="sec pt-xs"><div class="container">${desk({ search: true, level: 2 })}</div></section>`,
 });
 
 // Service pages
@@ -508,8 +532,8 @@ for (const s of services) {
   const cat = site.categories[s.category];
   const related = services.filter((x) => x.category === s.category && x.slug !== s.slug).slice(0, 6);
   const waSvc = wa(`Hello ${site.name}, I need help with ${s.name}. Please tell me the documents and fee.`);
-  let title = `${s.name} in Worli, Mumbai – Documents & Help | Tuljabhavani`;
-  if (title.length > 65) title = `${s.name.replace(/\s*\(.*\)/, "")} in Mumbai – Documents & Help | Tuljabhavani`;
+  let title = `${s.name} in Worli, Mumbai: Documents & Help | Tuljabhavani`;
+  if (title.length > 65) title = `${s.name.replace(/\s*\(.*\)/, "")} in Mumbai: Documents & Help | Tuljabhavani`;
   if (title.length > 65) title = `${s.name.replace(/\s*\(.*\)/, "")} in Mumbai | Tuljabhavani`;
   let description = `${s.summary} Document checklist and help at our Worli centre. Call or WhatsApp ${site.phoneDisplay}.`;
   if (description.length > 160) description = `${s.summary} Checklist and help in Worli. Call ${site.phoneDisplay}.`;
@@ -521,14 +545,14 @@ for (const s of services) {
       { "@context": "https://schema.org", "@type": "Service", name: s.name, alternateName: s.nameMr, description: s.summary, serviceType: s.name, url: abs(svcUrl(s)), provider: { "@id": BIZ_ID }, areaServed: { "@type": "City", name: "Mumbai" }, category: cat.name },
     ],
     body: `
-<section class="phead"><div class="wrap">
+<section class="phead"><div class="container">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/services">Services</a></li><li aria-current="page">${esc(s.name)}</li></ol></nav>
 <h1>${esc(s.name)}</h1>
 <span class="mr" lang="mr">${esc(s.nameMr)}</span>
 <p class="lede">${esc(s.summary)}</p>
 <div class="btn-row"><a class="btn btn-wa" href="${waSvc}" ${ext}>${ic("chat")}Ask about this on WhatsApp</a><a class="btn btn-ghost" href="${tel}">${ic("phone")}Call ${esc(site.phoneDisplay)}</a></div>
 </div></section>
-<div class="wrap detail">
+<div class="container detail">
 <article class="prose">
 <form class="checklist" data-checklist data-slug="${s.slug}" data-name="${esc(s.name)}" aria-labelledby="docs-h">
 <div class="checklist-head"><h2 id="docs-h">Documents you need</h2><span class="note">${s.documents.length} items</span></div>
@@ -567,13 +591,13 @@ emit("/about", "about.html", {
   description: `${site.name} has helped people in Worli and nearby areas with government certificates, licences and legal documents since ${site.since}. Learn how we work.`,
   schema: [crumbs([["Home", "/"], ["About", "/about"]]), business],
   body: `
-<section class="phead"><div class="wrap">
+<section class="phead"><div class="container">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">About</li></ol></nav>
 <h1>About ${esc(site.name)}</h1>
 <p class="lede">A neighbourhood document and government-services centre in Worli, helping families, students, pensioners and small businesses since ${site.since}.</p>
 </div></section>
 ${statsBand()}
-<section class="sec pt-s"><div class="wrap detail">
+<section class="sec pt-s"><div class="container detail">
 <article class="prose">
 ${site.banners?.about && bannerMeta[site.banners.about.name] ? `<figure class="figure">${bannerImg(site.banners.about, { sizes: "(min-width: 960px) 700px, calc(100vw - 32px)" })}<figcaption>${esc(site.banners.about.caption || "")}</figcaption></figure>` : ""}
 <h2>What we do</h2>
@@ -598,13 +622,13 @@ emit("/contact", "contact.html", {
   description: `Call or WhatsApp ${site.phoneDisplay}, or visit us at Parel Shivneri CHS, Kasturba Gandhi Nagar, Worli, Mumbai 400018. Opening hours and directions.`,
   schema: [crumbs([["Home", "/"], ["Contact", "/contact"]]), business],
   body: `
-<section class="phead"><div class="wrap">
+<section class="phead"><div class="container">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Contact</li></ol></nav>
 <h1>Contact us</h1>
 <p class="lede">The quickest way to reach us is WhatsApp or a phone call. You can also walk in during opening hours.</p>
 ${statusPill()}
 </div></section>
-<section class="sec pt-s"><div class="wrap">
+<section class="sec pt-s"><div class="container">
 <div class="visit">
 <div class="panel"><h2 class="h-sm">Send an enquiry</h2><p class="note">Fill this in and it opens WhatsApp with your message ready to send.</p>${enquiryForm()}</div>
 <div>
@@ -626,12 +650,12 @@ emit("/feedback", "feedback.html", {
   description: `Tell us how we did. Leave a Google review for ${site.name} in Worli or send your feedback and suggestions to us directly on WhatsApp.`,
   schema: [crumbs([["Home", "/"], ["Feedback", "/feedback"]])],
   body: `
-<section class="phead"><div class="wrap">
+<section class="phead"><div class="container">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Feedback</li></ol></nav>
 <h1>Share your feedback</h1>
 <p class="lede">Your review helps neighbours find a centre they can trust, and your suggestions help us improve.</p>
 </div></section>
-<section class="sec pt-s"><div class="wrap visit">
+<section class="sec pt-s"><div class="container visit">
 <div class="panel"><h2 class="h-sm">${ic("star")} Review us on Google</h2><p>Had a good experience? A short Google review takes a minute and means a lot to a small business.</p><a class="btn btn-primary" href="${esc(reviewUrl)}" ${ext}>Write a Google review</a></div>
 <div class="panel"><h2 class="h-sm">${ic("chat")} Tell us privately</h2><p>Something we could do better? Message the owner directly.</p><a class="btn btn-wa" href="${wa(`Feedback for ${site.name}: `)}" ${ext}>${ic("chat")}Send feedback on WhatsApp</a></div>
 </div></section>`,
@@ -643,11 +667,11 @@ emit("/privacy-policy", "privacy-policy.html", {
   description: `How ${site.name} handles your personal information and documents, in line with India's Digital Personal Data Protection Act, 2023.`,
   schema: [crumbs([["Home", "/"], ["Privacy policy", "/privacy-policy"]])],
   body: `
-<section class="phead"><div class="wrap">
+<section class="phead"><div class="container">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Privacy policy</li></ol></nav>
 <h1>Privacy policy</h1><p class="note">Last updated ${BUILD_DATE}</p>
 </div></section>
-<section class="sec pt-xs"><div class="wrap"><article class="prose maxw">
+<section class="sec pt-xs"><div class="container"><article class="prose maxw">
 <h2>This website</h2>
 <p>This website does not use cookies, advertising trackers or analytics that identify you. The enquiry form does not send anything to our server: it opens WhatsApp on your phone with your message filled in, and you choose whether to send it. Document checklist ticks are saved only in your own browser.</p>
 <h2>Information you give us</h2>
@@ -667,12 +691,12 @@ emit("/privacy-policy", "privacy-policy.html", {
 write("404.html", page({
   path: "/404", title: `Page not found | ${site.name}`,
   description: `This page does not exist. Search all government services at ${site.name}, Worli, or call or WhatsApp us on ${site.phoneDisplay} for help.`,
-  body: `<section class="phead"><div class="wrap"><h1>We couldn't find that page</h1><p class="lede">It may have moved. Try the service list, or ask us directly.</p><div class="btn-row"><a class="btn btn-primary" href="/services">See all services</a><a class="btn btn-wa" href="${waGeneral}" ${ext}>${ic("chat")}WhatsApp us</a></div></div></section><div class="spacer"></div>`,
+  body: `<section class="phead"><div class="container"><h1>We couldn't find that page</h1><p class="lede">It may have moved. Try the service list, or ask us directly.</p><div class="btn-row"><a class="btn btn-primary" href="/services">See all services</a><a class="btn btn-wa" href="${waGeneral}" ${ext}>${ic("chat")}WhatsApp us</a></div></div></section><div class="spacer"></div>`,
 }).replace('<link rel="canonical" href="https://tuljabhavanienterprises.in/404">', '<meta name="robots" content="noindex">'));
 
 /* ---------------- assets & host config ---------------- */
 write(jsName, js);
-write("site.webmanifest", JSON.stringify({ name: site.name, short_name: "Tuljabhavani", start_url: `${BASE}/`, display: "browser", background_color: "#ffffff", theme_color: "#12306b", icons: [{ src: `${BASE}/icon-192.png`, sizes: "192x192", type: "image/png" }, { src: `${BASE}/icon-512.png`, sizes: "512x512", type: "image/png" }] }, null, 1));
+write("site.webmanifest", JSON.stringify({ name: site.name, short_name: "Tuljabhavani", start_url: `${BASE}/`, display: "browser", background_color: "#f6e9d5", theme_color: "#3a1e0e", icons: [{ src: `${BASE}/icon-192.png`, sizes: "192x192", type: "image/png" }, { src: `${BASE}/icon-512.png`, sizes: "512x512", type: "image/png" }] }, null, 1));
 // Pre-rendered images (og.png, icons, favicon.ico) come from tools/make-images.mjs → src/static (logo: tools/make-logo.mjs)
 const STATIC = join(SRC, "static");
 if (existsSync(STATIC)) {
@@ -682,6 +706,7 @@ if (existsSync(STATIC)) {
 }
 for (const { rel, buf } of Object.values(bannerFiles)) write(rel, buf);
 for (const [rel, content] of Object.entries(featureFiles)) write(rel, content);
+for (const [rel, buf] of Object.entries(fontFiles)) write(rel, buf);
 if (PAGES_URL) {
   copyFileSync(join(OUT, "services.html"), join(OUT, "services", "index.html")); // serves /services/
   write(".nojekyll", ""); // publish files exactly as built

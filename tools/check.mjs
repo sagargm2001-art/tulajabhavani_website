@@ -46,15 +46,14 @@ for (const f of files) {
 // WCAG contrast for the colour pairs the CSS actually uses
 const lum = (hex) => { const c = hex.match(/\w\w/g).map((x) => parseInt(x, 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+// Solstice tokens (src/tokens.css), OKLCH converted to sRGB hex:
+// paper #f6e9d5 · paper-2 #fbf4e6 · paper-3 #ecd8b6 · ink #3a1e0e · ink-2 #523525 · muted #78553c · accent #c9212e · gold #de9c31 · gold-2 #f0c374
 const pairs = {
-  page: [["text on bg", "#0f1f3d", "#f4f6fa"], ["muted on bg", "#4a5873", "#f4f6fa"], ["muted on white", "#4a5873", "#ffffff"], ["muted on surface-2", "#4a5873", "#eef2f8"], ["muted on checked doc", "#4a5873", "#e7f5ea"], ["navy heading on bg", "#12306b", "#f4f6fa"], ["navy on navy-soft chip", "#12306b", "#e8eef9"], ["saffron text on white", "#b34100", "#ffffff"], ["saffron text on saffron-soft", "#b34100", "#fff1e6"], ["green text on green-soft", "#13703a", "#e7f5ea"], ["purple icon on tint", "#5b2a86", "#f1e9fb"], ["teal icon on tint", "#0c5f68", "#e2f3f5"], ["error text", "#b42318", "#ffffff"]],
-  buttons: [["white on navy", "#ffffff", "#12306b"], ["white on WhatsApp green", "#ffffff", "#13703a"], ["white on dark saffron", "#ffffff", "#c2410c"], ["navy on yellow", "#0b1f4a", "#ffc928"], ["CTA card text", "#dbe3f2", "#12306b"]],
-  topbar: [["white on saffron end", "#ffffff", "#c2410c"], ["white on saffron mid", "#ffffff", "#a1430f"], ["white on green mid", "#ffffff", "#1f6b37"], ["white on green end", "#ffffff", "#15803d"]],
-  footer: [["footer text", "#d6deeb", "#0b1f4a"], ["footer headings", "#ffb27a", "#0b1f4a"], ["footer note", "#b8c4da", "#0b1f4a"], ["footer links", "#ffffff", "#0b1f4a"]],
-  // service card deck (home): text on the cream card paper, worst case = the darker paper edge #f5e8cf
-  deck: [["card name navy on paper", "#12306b", "#f5e8cf"], ["card muted on paper", "#4a5873", "#f5e8cf"], ["certificates text on paper", "#b34100", "#f5e8cf"], ["business text on paper", "#13703a", "#f5e8cf"], ["property text on paper", "#12306b", "#f5e8cf"], ["ID text on paper", "#5b2a86", "#f5e8cf"], ["insurance text on paper", "#0c5f68", "#f5e8cf"], ["card body text on paper", "#0f1f3d", "#f5e8cf"], ["swipe hint", "#ffffff", "#0b1f4a"], ["chip count on pressed chip", "#ffffff", "#c2410c"]],
-  // stat cards: navy-deep + 9% white (hover state, the lightest case) = #213359
-  stats: [["stats Marathi line", "#ffb27a", "#0b1f4a"], ["stat label", "#e9eef7", "#213359"], ["stat Marathi label", "#b8c4da", "#213359"], ["stats note", "#b8c4da", "#0b1f4a"]],
+  page: [["ink on paper", "#3a1e0e", "#f6e9d5"], ["ink-2 on paper", "#523525", "#f6e9d5"], ["muted on paper", "#78553c", "#f6e9d5"], ["muted on paper-2", "#78553c", "#fbf4e6"], ["muted on paper-3 (map)", "#78553c", "#ecd8b6"], ["ink-2 on paper-2", "#523525", "#fbf4e6"], ["error on paper", "#be2323", "#f6e9d5"], ["today in the hours", "#c9212e", "#fbf4e6"]],
+  hero: [["head on the cream sky", "#3a1e0e", "#f6e9d5"], ["lead on gold-2", "#3a1e0e", "#f0c374"], ["lead on gold (lowest)", "#3a1e0e", "#de9c31"]],
+  buttons: [["vermilion pill", "#fbf4e6", "#c9212e"], ["plain button", "#3a1e0e", "#f6e9d5"], ["pressed chip / tab", "#f6e9d5", "#3a1e0e"]],
+  dark: [["bar and footer text", "#f6e9d5", "#3a1e0e"], ["footer note, bar status", "#ecd8b6", "#3a1e0e"], ["footer headings", "#f0c374", "#3a1e0e"]],
+  deck: [["card ink on paper-2", "#3a1e0e", "#fbf4e6"], ["card small print", "#78553c", "#fbf4e6"], ["card Marathi", "#523525", "#fbf4e6"], ["seal text on vermilion", "#fbf4e6", "#c9212e"]],
 };
 for (const [mode, list] of Object.entries(pairs)) for (const [name, fg, bg] of list) {
   const r = ratio(fg, bg);

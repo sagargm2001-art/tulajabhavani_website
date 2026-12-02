@@ -34,20 +34,31 @@ Source: Lighthouse 13.5 report from 30 Nov 2026 (desktop): **Performance 62 · A
 
 ## 2. What's in it
 
+- **Design: a Hallmark redesign in the Solstice theme.** The site was redesigned with the [Hallmark](https://github.com/Nutlope/hallmark) design skill.
+  - **The look:** cream paper and warm brown ink, gold hairlines and hard paper shadows. Headings are Yeseva One, reading text is Archivo and small print is Archivo Narrow. There is one vermilion accent, for the WhatsApp button and the seals.
+  - **The home page** opens on a dusk sky, with three of the centre's certificates standing on its dark ground; the front one opens its checklist. Below it come:
+    - the certificate deck
+    - a bento grid: the finder, the trust figures and the four reasons people come
+    - how it works, as ruled rows
+    - "Walk in at Worli", with the ruled hours table
+    - the questions
+  - **The stamp** at the top of `src/styles.css` records every design decision, waiver and dropped item. It also ships as the first comment of the inline CSS.
+  - **Tokens:** colours, fonts and spacing are tokens in `src/tokens.css`, and `src/base.css` holds the base rules.
+  - **Fonts** are self-hosted under `assets/f/`, from `src/fonts/`. They are latin-subset Fontsource builds of Google Fonts (OFL-1.1). Marathi and Hindi use the phone's own Devanagari font (Noto Sans Devanagari on Android, Nirmala UI on Windows), so no Devanagari font is downloaded.
+  - **Re-checking a page:** run `node ~/.claude/skills/hallmark/scripts/sloplint.mjs src/styles.css src/deck.css --genre editorial --render --url http://localhost:4321/`. It needs `puppeteer-core` plus Chrome or Edge, set with `HALLMARK_PUPPETEER` and `CHROME_PATH`.
 - **36 pages**, all plain HTML: home, `/services`, 29 service pages, about, contact, feedback, privacy policy, and 404.
 - **The same URLs as the old site** (`/about`, `/contact`, `/feedback`, `/services/<old-slug>`), so existing Google rankings carry over. Two URLs change, with 301s in `_redirects`: `/gallery → /about`, and `/services/caste-validity-certificate- → /services/caste-validity-certificate`.
-- **Banners:** the old homepage banners, about 2 MB PNGs each, are now WebP at 480–1672 px (34–193 KB). Phones download about 35–70 KB. The homepage carousel is chosen in `site.json → banners.home`, and the About page banner in `banners.about`.
+- **Banners:** the old homepage banners, about 2 MB PNGs each, are now WebP at 480–1672 px (34–193 KB). Phones download about 35–70 KB. The About page shows the owner's flyer (`banners.about`). The home page no longer runs the banner carousel: the flyers repeat what the page now sets in type, and they carry the State Emblem. `banners.home` is kept in `site.json` but not shown.
 - **Interactive parts.** Every page works without JavaScript; the script only adds these features.
-  - A banner carousel. Swiping works without JavaScript. The script adds arrows, dots, auto-advance every 6 seconds and a Pause button. It pauses on hover, on keyboard focus, when the banner is off screen, and when the visitor has asked for reduced motion.
   - The home page has a "What do you need?" finder with instant search. It matches English, Marathi and transliterated keywords such as *jaat*, *utpanna* and *bhade*.
-  - **Service card deck** (home, "Everything we help with"). Every service is a certificate-style card: cream paper, a guilloche border in its category colour, the centre's own "TE" crest and a "Checked" wax seal. These are not government emblems. On phones the cards form a stack you swipe left or right (vertical swipes still scroll the page). On wide screens they form a coverflow you can drag, click or move with ← →. Tap or press Enter/Space to flip the top card. The back lists the first documents, with a pre-filled **WhatsApp** button and a link to the full checklist. Category chips filter the deck, Shuffle re-deals it, and a counter shows "7 / 29". The cards deal in from a pile the first time the section scrolls into view. Touch screens get a one-time "Swipe for more" nudge. On phones, the floating Call/WhatsApp buttons step aside while the deck fills the screen. Without JavaScript, the cards are a sideways-scrolling row of links. With reduced motion, nothing animates. Code: `src/deck.js` and `src/deck.css`, loaded only on the home page as hashed files under `assets/`.
+  - **Service card deck** (home, "Everything we help with"). Every service is a certificate-style card in the Solstice paper: a 2px ink border, a gold hairline inset, a hard paper shadow, the centre's own "TE" crest, the facts as a ruled list and a flat vermilion "Checked" seal. These are not government emblems. On phones the cards form a stack you swipe left or right (vertical swipes still scroll the page). On wide screens they form a coverflow you can drag, click or move with ← →. Tap or press Enter/Space to flip the top card. The back lists the first documents, with a pre-filled **WhatsApp** button and a link to the full checklist. Category chips filter the deck, Shuffle re-deals it, and a counter shows "7 / 29". The cards deal in from a pile the first time the section scrolls into view. Touch screens get a one-time "Swipe for more" nudge. On phones, the contact bar steps aside while the deck fills the screen. Without JavaScript, the cards are a sideways-scrolling row of links. With reduced motion, nothing animates. Code: `src/deck.js` and `src/deck.css`, loaded only on the home page as hashed files under `assets/`.
   - The service directory has category filters and search.
   - Each service page has a **document checklist**. Visitors tick what they have and see a progress bar. They can share the list on WhatsApp or print it. Ticks are saved on the device only.
   - An "Open now / closes 7 pm" status, worked out in India time, with today highlighted in the hours table.
   - An enquiry form that opens WhatsApp with the message already written.
-  - A "Trusted by thousands of applicants in Mumbai" band on the home and About pages: 5,320+ certificates issued, 4,210+ happy citizens, 12 years of service, 8,500+ services processed (English and Marathi). The numbers count up once when they scroll into view. The real figure is always in the HTML, so search engines, no-JS visitors and reduced-motion users see it directly. Edit them in `site.json → stats`. "Years" is worked out from `since`.
-  - Floating Call and WhatsApp buttons, bottom right, like the old site but smaller. They show a label on hover or keyboard focus. The WhatsApp button pulses softly three times after the page loads, then stays still (no pulse for reduced motion). On phones they slide away while someone is typing in a form. Directions are on the home "Visit us" panel and the Contact page.
-  - A larger-text toggle. Cards slide in gently on scroll; they only move and never fade, so text contrast always stays full.
+  - A "Trusted by thousands of applicants in Mumbai" band on the home and About pages: 5,320+ certificates issued, 4,210+ happy citizens, 12 years of service, 8,500+ services processed (English and Marathi). The figures are printed as they are; they do not count up, because the Solstice theme keeps still. Edit them in `site.json → stats`. "Years" is worked out from `since`.
+  - **Contact bar.** Phones get a sticky bar at the bottom with today's status, Call and WhatsApp. On the home page it waits until the hero's own buttons have scrolled away. On wide screens the top bar stays in view and carries the status and the phone number. Directions are in "Walk in at Worli" on the home page and on the Contact page.
+  - A larger-text toggle (A+).
 - **Content** for the 29 service pages comes from the old site's own service pages (`tools/import-old-content.py`). The repeated "Why choose…" block was removed because it was duplicate content.
 
 ## 3. Before launch: confirm with the owner
@@ -84,9 +95,12 @@ Source: Lighthouse 13.5 report from 30 Nov 2026 (desktop): **Performance 62 · A
 ```
 src/data/site.json       business details, hours, categories (edit this)
 src/data/services.json   29 services: names, Marathi names, documents, sections (edit this)
-src/styles.css           all styles (inlined into each page)
+src/styles.css           all styles, starting with the Hallmark stamp; build.mjs inlines tokens.css + base.css + styles.css into each page
+src/tokens.css           Solstice tokens: colours (OKLCH), fonts, spacing, type scale
+src/base.css             base rules written by the Hallmark scaffold
+src/fonts/               Yeseva One, Archivo, Archivo Narrow (woff2, latin, OFL)
 src/app.js               progressive enhancement (no innerHTML, so it is Trusted-Types safe)
-src/deck.js, deck.css    home-page service card deck (separate hashed files, home page only)
+src/deck.js, deck.css    home-page certificate deck and the hero certificates (separate hashed files, home page only)
 src/static/              og.png, icons, favicon.ico (from tools/make-images.mjs)
 src/brand/               logo-original.png (from the old site); logo.png + logo-mark.png and src/static/logo/ + src/data/logo.json are generated by tools/make-logo.mjs
 src/banners-src/         banner originals (PNG); src/static/banners/ + src/data/banners.json are generated from them
