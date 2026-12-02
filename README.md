@@ -39,7 +39,7 @@ Source: Lighthouse 13.5 report from 30 Nov 2026 (desktop): **Performance 62 · A
 - **Banners:** the old homepage banners, about 2 MB PNGs each, are now WebP at 480–1672 px (34–193 KB). Phones download about 35–70 KB. The homepage carousel is chosen in `site.json → banners.home`, and the About page banner in `banners.about`.
 - **Interactive parts.** Every page works without JavaScript; the script only adds these features.
   - A banner carousel. Swiping works without JavaScript. The script adds arrows, dots, auto-advance every 6 seconds and a Pause button. It pauses on hover, on keyboard focus, when the banner is off screen, and when the visitor has asked for reduced motion.
-  - The home page has a "What do you need?" finder with instant search. It matches English, Marathi and transliterated keywords such as *jaat*, *utpanna* and *bhade*.
+  - The home page hero has a **3-tap finder**, "Find your documents in 3 taps" (see below). The instant search on `/services` matches English, Marathi and transliterated keywords such as *jaat*, *utpanna* and *bhade*.
   - The service directory has category filters and search.
   - Each service page has a **document checklist**. Visitors tick what they have and see a progress bar. They can share the list on WhatsApp or print it. Ticks are saved on the device only.
   - An "Open now / closes 7 pm" status, worked out in India time, with today highlighted in the hours table.
@@ -48,6 +48,29 @@ Source: Lighthouse 13.5 report from 30 Nov 2026 (desktop): **Performance 62 · A
   - Floating Call and WhatsApp buttons, bottom right, like the old site but smaller. They show a label on hover or keyboard focus. The WhatsApp button pulses softly three times after the page loads, then stays still (no pulse for reduced motion). On phones they slide away while someone is typing in a form. Directions are on the home "Visit us" panel and the Contact page.
   - A larger-text toggle. Cards slide in gently on scroll; they only move and never fade, so text contrast always stays full.
 - **Content** for the 29 service pages comes from the old site's own service pages (`tools/import-old-content.py`). The repeated "Why choose…" block was removed because it was duplicate content.
+
+### 3-tap finder ("Which certificate do I need?")
+
+The hero's right-hand card asks up to three questions and builds a personal document kit:
+
+1. **I am a…**: student, job seeker / employee, business owner, senior citizen, home & property, or family matters.
+2. **I need it for…**: 3 to 5 purposes per persona.
+3. **Your category?**: open, OBC/SEBC/VJNT/NT/SBC, SC/ST or not sure. Only asked where it changes the answer (admissions, scholarships, professional courses, government jobs).
+
+The kit shows the certificates (with a folder animation, counters and the certificates flying in) and opens a full checklist under the hero. Visitors can then **Send my kit on WhatsApp** (to the shop, pre-filled with their answers and how many documents they already have), **Share with family** (a WhatsApp message with a link that reopens the same kit), call, or start over.
+
+- **The tree** lives in `src/data/finder.json`. The build fails on an unknown service slug and warns if any service can't be reached. Today all 29 can.
+- **Category rules:**
+  - Open adds EWS as a "maybe".
+  - OBC/SEBC/VJNT/NT/SBC adds caste + Non-Creamy Layer.
+  - SC/ST adds caste.
+  - Purposes marked `validity` also add Caste Validity for reserved categories.
+  - "Not sure" lists them all as "maybe", each with a note.
+- **Links:** the URL hash records the answers (`/#kit=student/scholarship/obc`), so shared links and the browser's back and forward buttons work.
+- **Ticks** use the same storage as the service pages' checklists, so a tick in the kit also shows on `/services/<slug>`.
+- **Files:** `src/finder.js` and `src/finder.css`, loaded on the home page only as hashed assets. The kit data is a JSON tag in the page.
+- **Without JavaScript**, each tile opens a plain list of what that persona usually needs, with links. With reduced motion, nothing animates.
+- **Owner to review:** the wording in `finder.json` is general guidance (for example, the EWS income limit of ₹8 lakh, and which purposes need Caste Validity).
 
 ## 3. Before launch: confirm with the owner
 

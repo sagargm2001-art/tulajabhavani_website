@@ -52,6 +52,8 @@ const pairs = {
   topbar: [["white on saffron end", "#ffffff", "#c2410c"], ["white on saffron mid", "#ffffff", "#a1430f"], ["white on green mid", "#ffffff", "#1f6b37"], ["white on green end", "#ffffff", "#15803d"]],
   footer: [["footer text", "#d6deeb", "#0b1f4a"], ["footer headings", "#ffb27a", "#0b1f4a"], ["footer note", "#b8c4da", "#0b1f4a"], ["footer links", "#ffffff", "#0b1f4a"]],
   // stat cards: navy-deep + 9% white (hover state, the lightest case) = #213359
+  // 3-tap finder (finder.css): persona tones on their tints, muted hints on the tile tints, kit notes
+  finder: [["rose tone on tint", "#9d1c4c", "#fde8ef"], ["muted hint on saffron tint", "#4a5873", "#fff1e6"], ["muted hint on navy tint", "#4a5873", "#e8eef9"], ["muted hint on purple tint", "#4a5873", "#f1e9fb"], ["muted hint on teal tint", "#4a5873", "#e2f3f5"], ["muted hint on rose tint", "#4a5873", "#fde8ef"], ["muted hint on green tint", "#4a5873", "#e7f5ea"], ["back button hover", "#12306b", "#dbe4f6"], ["saffron note on page bg", "#b34100", "#f4f6fa"], ["navy on page bg (kit cards)", "#12306b", "#f4f6fa"]],
   stats: [["stats Marathi line", "#ffb27a", "#0b1f4a"], ["stat label", "#e9eef7", "#213359"], ["stat Marathi label", "#b8c4da", "#213359"], ["stats note", "#b8c4da", "#0b1f4a"]],
 };
 for (const [mode, list] of Object.entries(pairs)) for (const [name, fg, bg] of list) {

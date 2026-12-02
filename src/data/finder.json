@@ -1,0 +1,116 @@
+{
+  "_readme": "Decision tree for the home-page 3-tap finder ('Which certificate do I need?'). Tap 1 = persona, tap 2 = purpose, tap 3 = category (only for purposes with ask: true). 'services' are always in the kit; 'maybe' items show under 'You may also need' with their note. Category rules: open adds EWS as a maybe; obc adds caste + NCL; scst adds caste; validity: true on a purpose also adds caste validity for obc/scst. build.mjs fails on an unknown slug and warns if a service can't be reached. Wording is general guidance: the owner should review it.",
+  "personas": [
+    {
+      "id": "student", "icon": "cap", "tone": "saffron",
+      "name": "Student", "nameMr": "विद्यार्थी", "hint": "Admission, scholarship",
+      "iam": "I'm a student",
+      "purposes": [
+        { "id": "admission", "name": "College admission", "nameMr": "कॉलेज प्रवेश", "for": "college admission", "ask": true,
+          "services": ["domicile-certificate-document", "income-certificate-document-education"] },
+        { "id": "scholarship", "name": "Scholarship or fee concession", "nameMr": "शिष्यवृत्ती किंवा फी सवलत", "for": "a scholarship or fee concession", "ask": true,
+          "services": ["income-certificate-document-education"] },
+        { "id": "professional", "name": "Engineering, medical or other professional course", "nameMr": "इंजिनिअरिंग, मेडिकल व इतर व्यावसायिक प्रवेश", "for": "a professional course admission", "ask": true, "validity": true,
+          "services": ["domicile-certificate-document", "income-certificate-document-education"] }
+      ]
+    },
+    {
+      "id": "job", "icon": "briefcase", "tone": "navy",
+      "name": "Job / employee", "nameMr": "नोकरी / कर्मचारी", "hint": "Govt job, PAN, passport",
+      "iam": "I'm a job seeker / employee",
+      "purposes": [
+        { "id": "govtjob", "name": "Government job application", "nameMr": "सरकारी नोकरीचा अर्ज", "for": "a government job application", "ask": true, "validity": true,
+          "services": ["domicile-certificate-document"] },
+        { "id": "salary", "name": "First salary or bank account", "nameMr": "पहिला पगार किंवा बँक खाते", "for": "my salary and bank account",
+          "services": ["pan-card"] },
+        { "id": "abroad", "name": "Travel or work abroad", "nameMr": "परदेश प्रवास किंवा नोकरी", "for": "travel abroad",
+          "services": ["passport-application"] },
+        { "id": "licence", "name": "Driving licence or vehicle papers", "nameMr": "वाहन परवाना किंवा वाहनाची कागदपत्रे", "for": "a driving licence or vehicle papers",
+          "services": ["rto-services"] }
+      ]
+    },
+    {
+      "id": "business", "icon": "store", "tone": "green",
+      "name": "Business owner", "nameMr": "व्यावसायिक", "hint": "Shop Act, Udyam, DSC",
+      "iam": "I run a business",
+      "purposes": [
+        { "id": "shop", "name": "Starting a shop or business", "nameMr": "नवीन दुकान किंवा व्यवसाय", "for": "starting a shop or business",
+          "services": ["gumasta-license", "udyam-registration-msme"],
+          "maybe": [{ "slug": "pan-card", "note": "If the business does not have a PAN yet." }] },
+        { "id": "loan", "name": "Bank loan or MSME benefits", "nameMr": "बँक कर्ज किंवा MSME लाभ", "for": "a bank loan or MSME benefits",
+          "services": ["udyam-registration-msme", "pan-card"] },
+        { "id": "renewal", "name": "BMC licence renewal", "nameMr": "महानगरपालिका परवाना नूतनीकरण", "for": "renewing my BMC licence",
+          "services": ["mcgm-license-renewal"],
+          "maybe": [{ "slug": "gumasta-license", "note": "If your Shop Act registration details have changed." }] },
+        { "id": "efile", "name": "GST, income tax or e-tenders", "nameMr": "GST, आयकर किंवा ई-निविदा", "for": "GST, income tax or e-tender filing",
+          "services": ["digital-signature-certificate", "pan-card"] }
+      ]
+    },
+    {
+      "id": "senior", "icon": "senior", "tone": "purple",
+      "name": "Senior citizen", "nameMr": "ज्येष्ठ नागरिक", "hint": "Concessions, pension",
+      "iam": "I'm a senior citizen",
+      "purposes": [
+        { "id": "concession", "name": "Travel and medical concessions", "nameMr": "प्रवास व वैद्यकीय सवलती", "for": "senior citizen concessions",
+          "services": ["senior-citizen-certificate"] },
+        { "id": "pension", "name": "Pension life certificate", "nameMr": "पेन्शनसाठी हयात दाखला", "for": "my pension life certificate",
+          "services": ["digital-life-certificate"] },
+        { "id": "medical", "name": "Help with hospital bills", "nameMr": "रुग्णालय खर्चासाठी मदत", "for": "help with hospital bills",
+          "services": ["income-certificate-document-medical", "government-scheme-services"] },
+        { "id": "insurance", "name": "Health or life insurance", "nameMr": "आरोग्य किंवा जीवन विमा", "for": "health or life insurance",
+          "services": ["insurance-service"] }
+      ]
+    },
+    {
+      "id": "home", "icon": "home", "tone": "teal",
+      "name": "Home & property", "nameMr": "घर व मालमत्ता", "hint": "Rent, buy, society, land",
+      "iam": "It's about my home or property",
+      "purposes": [
+        { "id": "rent", "name": "Renting a flat (owner or tenant)", "nameMr": "घर भाड्याने देणे किंवा घेणे", "for": "renting a flat",
+          "services": ["leave-and-license-agreement"],
+          "maybe": [{ "slug": "notary", "note": "If the society or police verification asks for an affidavit." }] },
+        { "id": "buy", "name": "Buying a flat or shop", "nameMr": "सदनिका किंवा दुकान खरेदी", "for": "buying a flat or shop",
+          "services": ["agreement-registration", "inspector-general-of-registration-igr", "property-card"] },
+        { "id": "society", "name": "Society land ownership (conveyance)", "nameMr": "सोसायटीची जमीन (मानीव अभिहस्तांतरण)", "for": "our housing society's deemed conveyance",
+          "services": ["deemed-conveyance"] },
+        { "id": "land", "name": "Selling or transferring land", "nameMr": "जमीन विक्री किंवा हस्तांतरण", "for": "a land sale or transfer",
+          "services": ["collector-land-noc-service", "property-card"] },
+        { "id": "address", "name": "Proof of my current address", "nameMr": "सध्याच्या पत्त्याचा पुरावा", "for": "proof of my current address",
+          "services": ["residence-certificate"] }
+      ]
+    },
+    {
+      "id": "family", "icon": "heart", "tone": "rose",
+      "name": "Family matters", "nameMr": "कौटुंबिक कामे", "hint": "Marriage, name, heirship",
+      "iam": "It's a family matter",
+      "purposes": [
+        { "id": "marriage", "name": "Getting married", "nameMr": "लग्न", "for": "our marriage",
+          "services": ["marriage-registration"],
+          "maybe": [{ "slug": "gazette-name-change", "note": "Only if a name or surname changes after marriage." }] },
+        { "id": "name", "name": "Changing a name", "nameMr": "नाव बदलणे", "for": "a name change",
+          "services": ["gazette-name-change"] },
+        { "id": "heir", "name": "After losing a family member", "nameMr": "कुटुंबातील व्यक्तीच्या निधनानंतर", "for": "a legal heir claim",
+          "services": ["heirship-certificate"] },
+        { "id": "protect", "name": "Insurance and government schemes", "nameMr": "विमा व शासकीय योजना", "for": "insurance and government schemes",
+          "services": ["insurance-service", "government-scheme-services"] },
+        { "id": "affidavit", "name": "Affidavit or attested copies", "nameMr": "प्रतिज्ञापत्र किंवा साक्षांकित प्रती", "for": "an affidavit or attested copies",
+          "services": ["notary"] }
+      ]
+    }
+  ],
+  "categories": [
+    { "id": "open", "name": "Open / General", "nameMr": "खुला प्रवर्ग", "short": "open category",
+      "maybe": [{ "slug": "ews-certificate-document", "note": "Only if your family's yearly income is under ₹8 lakh (EWS quota)." }] },
+    { "id": "obc", "name": "OBC, SEBC, VJNT, NT or SBC", "nameMr": "ओबीसी, एसईबीसी, व्हीजेएनटी, एनटी, एसबीसी", "short": "OBC / SEBC / VJNT / NT / SBC",
+      "add": ["caste-certificate-document", "non-creamy-layer-certificate"], "validity": true },
+    { "id": "scst", "name": "SC or ST", "nameMr": "अनुसूचित जाती / जमाती", "short": "SC / ST",
+      "add": ["caste-certificate-document"], "validity": true },
+    { "id": "unsure", "name": "Not sure", "nameMr": "माहीत नाही", "short": "not sure of my category",
+      "maybe": [
+        { "slug": "caste-certificate-document", "note": "If you are SC, ST, OBC, SEBC, VJNT, NT or SBC." },
+        { "slug": "non-creamy-layer-certificate", "note": "If you are OBC, SEBC, VJNT, NT or SBC." },
+        { "slug": "ews-certificate-document", "note": "If you are in the open category and your family's yearly income is under ₹8 lakh." }
+      ] }
+  ],
+  "validity": { "slug": "caste-validity-certificate", "note": "Usually asked for professional courses and government jobs in reserved categories." }
+}

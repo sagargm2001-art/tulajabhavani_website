@@ -61,34 +61,6 @@
     $$(".hours tr[data-day]").forEach((tr) => tr.classList.toggle("today", tr.dataset.day === today));
   }
 
-  /* ---------- hero finder ---------- */
-  const fq = $("#finder-q");
-  if (fq) {
-    const items = $$("#finder-results li");
-    const none = $("#finder-none");
-    const run = () => {
-      const q = fq.value;
-      let shown = 0;
-      items.forEach((li) => {
-        const ok = q.trim() ? matches(li.dataset.k, q) && shown < 8 : li.dataset.pop === "1" && shown < 6;
-        li.hidden = !ok;
-        if (ok) shown++;
-      });
-      if (none) none.hidden = shown > 0;
-    };
-    fq.addEventListener("input", run);
-    fq.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        const first = items.find((li) => !li.hidden);
-        if (first) { e.preventDefault(); location.href = $("a", first).href; }
-      }
-    });
-    $$("[data-fill]").forEach((a) => a.addEventListener("click", (e) => {
-      e.preventDefault(); fq.value = a.dataset.fill; run(); fq.focus();
-    }));
-    run();
-  }
-
   /* ---------- service desk: category tabs (+ search on /services) ---------- */
   $$("[data-desk]").forEach((desk) => {
     const tablist = $('[role="tablist"]', desk);

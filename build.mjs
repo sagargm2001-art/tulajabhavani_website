@@ -126,6 +126,9 @@ const css = minCss(readFileSync(join(SRC, "styles.css"), "utf8"));
 const js = readFileSync(join(SRC, "app.js"), "utf8");
 const jsName = `assets/app.${sha(js, "hex").slice(0, 10)}.js`;
 const siteData = JSON.stringify({ name: site.name, phone: site.phoneDisplay, whatsapp: site.whatsapp, hours: site.hours.week });
+// Page-specific assets (hashed names, cached for a year). Written to dist/ at the end of the build.
+const extraAssets = {};
+const hashedAsset = (name, ext, content) => { const rel = `assets/${name}.${sha(content, "hex").slice(0, 10)}.${ext}`; extraAssets[rel] = content; return "/" + rel; };
 
 /* ---------------- structured data ---------------- */
 const BIZ_ID = site.url + "/#business";
@@ -319,6 +322,90 @@ const faqs = [
 const faqHtml = `<div class="faq">${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
 const faqSchema = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
 
+/* ---------------- 3-tap finder ("Which certificate do I need?", home hero) ---------------- */
+// Tree in src/data/finder.json; behaviour in src/finder.js + src/finder.css (home page only).
+// Without JS each tile links to #kf-<persona>, a plain list shown with :target.
+const finder = JSON.parse(readFileSync(join(SRC, "data/finder.json"), "utf8"));
+const bySlug = Object.fromEntries(services.map((s) => [s.slug, s]));
+{
+  const used = new Set();
+  const need = (slug, where) => { if (!bySlug[slug]) throw new Error(`finder.json: unknown service "${slug}" in ${where}`); used.add(slug); };
+  finder.personas.forEach((p) => p.purposes.forEach((u) => {
+    u.services.forEach((x) => need(x, `${p.id}/${u.id}`));
+    (u.maybe || []).forEach((m) => need(m.slug, `${p.id}/${u.id} (maybe)`));
+    if (u.validity) need(finder.validity.slug, `${p.id}/${u.id} (validity)`);
+  }));
+  finder.categories.forEach((c) => { (c.add || []).forEach((x) => need(x, `category ${c.id}`)); (c.maybe || []).forEach((m) => need(m.slug, `category ${c.id}`)); });
+  services.filter((s) => !used.has(s.slug)).forEach((s) => warnings.push(`Finder: "${s.name}" can't be reached from any path (src/data/finder.json).`));
+}
+const KF_ICONS = {
+  cap: '<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.6V16c1.7 1.6 3.8 2.4 6 2.4s4.3-.8 6-2.4v-4.4M22 9.5V15"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18M10.5 12.5v2h3v-2"/>',
+  senior: '<circle cx="10" cy="4.6" r="2.1"/><path d="M10 8.2c-2 0-3.3 1.5-3.3 3.5V15h2l.8 6M10 8.2c1.6 0 2.7.9 3.2 2.5l.8 2.3h2.5M11.2 15.2l1.6 5.8M17.5 13v8"/>',
+  home: '<path d="m3 11 9-7.5 9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  heart: '<path d="M12 20.5s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.7c0 5.8-7.5 10.4-7.5 10.4z"/>',
+  restart: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+};
+const kfSprite = `<svg class="sprite" width="0" height="0" aria-hidden="true"><defs>${Object.entries(KF_ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join("")}</defs></svg>`;
+const svcLink = (slug) => `<a href="${svcUrl(bySlug[slug])}">${esc(bySlug[slug].name)}</a>`;
+// Data for finder.js: the tree plus name / Marathi name / documents of every service it can show
+const finderData = JSON.stringify({
+  base: BASE, personas: finder.personas, categories: finder.categories, validity: finder.validity,
+  svc: Object.fromEntries(services.map((s) => [s.slug, [s.name, s.nameMr, s.documents]])),
+}).replace(/</g, "\\u003c");
+const kfFallback = (p) => `<section class="kf-fb-p" id="kf-${p.id}" aria-labelledby="kf-fb-${p.id}"><h3 id="kf-fb-${p.id}">${esc(p.name)}: what you usually need</h3><ul>${p.purposes.map((u) => {
+  const cat = u.ask ? `, plus your category certificate: ${svcLink("caste-certificate-document")} and ${svcLink("non-creamy-layer-certificate")} (OBC, SEBC, VJNT, NT, SBC), ${svcLink("caste-certificate-document")} (SC, ST) or ${svcLink("ews-certificate-document")} (open, EWS)${u.validity ? `, and ${svcLink(finder.validity.slug)} for reserved categories` : ""}` : "";
+  const maybe = (u.maybe || []).map((m) => `; maybe ${svcLink(m.slug)} (${esc(m.note.replace(/\.$/, "").replace(/^\w/, (c) => c.toLowerCase()))})`).join("");
+  return `<li><b>${esc(u.name)}</b>: ${u.services.map(svcLink).join(", ")}${cat}${maybe}.</li>`;
+}).join("")}</ul><p class="note">Ask us on <a href="${waGeneral}" ${ext}>WhatsApp</a> and we will confirm the exact list for your case.</p></section>`;
+const kfTile = (p) => `<a class="kf-tile" href="#kf-${p.id}" data-p="${p.id}" data-tone="${p.tone}"><span class="kf-tile-ico">${ic(p.icon)}</span><b>${esc(p.name)}</b><small lang="mr">${esc(p.nameMr)}</small><em>${esc(p.hint)}</em></a>`;
+const kfDots = `<ol class="kf-dots" aria-hidden="true"><li></li><li></li><li></li></ol>`;
+const kfMore = `<p class="kf-more">${ic("chat")}<span>Not in the list? <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a>, we handle many more.</span></p>`;
+const finderCard = () => `
+<div class="kf" data-kf data-step="1">
+${kfSprite}
+<div class="kf-top"><button class="kf-back" type="button" data-kf-back hidden>${ic("arrow")}<span>Back</span></button>${kfDots}<span class="kf-steplbl" data-kf-steplbl>3 quick taps</span></div>
+<div class="kf-stage" data-kf-stage>
+<div class="kf-step" data-step="1">
+<h2 class="kf-title" tabindex="-1">Find your documents in 3 taps</h2>
+<p class="kf-mr" lang="mr">३ टॅपमध्ये तुमची कागदपत्रे शोधा</p>
+<p class="kf-q">I am a… <span lang="mr">मी आहे…</span></p>
+<div class="kf-tiles">${finder.personas.map(kfTile).join("")}</div>
+<div class="kf-fb">${finder.personas.map(kfFallback).join("")}</div>
+<form class="kf-search" action="/services" method="get" role="search"><label class="sr" for="kf-q">Search all ${services.length} services</label>${ic("search")}<input id="kf-q" name="q" type="search" placeholder="Know the service? Search all ${services.length}" autocomplete="off" enterkeyhint="search"><button type="submit" aria-label="Search">${ic("arrow")}</button></form>
+</div>
+<div class="kf-step" data-step="2" hidden><p class="kf-chosen" data-kf-chosen></p><h2 class="kf-title" tabindex="-1">I need it for…</h2><p class="kf-mr" lang="mr">मला हे यासाठी हवे आहे…</p><div class="kf-opts" data-kf-purposes></div>${kfMore}</div>
+<div class="kf-step" data-step="3" hidden><p class="kf-chosen" data-kf-chosen></p><h2 class="kf-title" tabindex="-1">Your category?</h2><p class="kf-mr" lang="mr">तुमचा प्रवर्ग कोणता?</p><p class="kf-hint">It decides whether you also need a caste, Non-Creamy Layer or EWS certificate.</p><div class="kf-opts kf-cats">${finder.categories.map((c) => `<button class="kf-opt kf-cat" type="button" data-c="${c.id}"><span class="kf-opt-t"><b>${esc(c.name)}</b><small lang="mr">${esc(c.nameMr)}</small></span>${ic("arrow")}</button>`).join("")}</div>${kfMore}</div>
+<div class="kf-step kf-done" data-step="4" hidden>
+<div class="kf-folder" aria-hidden="true"><svg viewBox="0 0 120 92"><path class="kf-f-back" d="M8 18a6 6 0 0 1 6-6h28l8 8h56a6 6 0 0 1 6 6v54a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z"/><g class="kf-f-papers"><rect x="22" y="14" width="62" height="58" rx="4" fill="#fff"/><rect x="34" y="8" width="62" height="58" rx="4" fill="#fffaf3"/><path d="M42 20h40M42 28h46M42 36h32" stroke="#c3ccdc" stroke-width="3" stroke-linecap="round"/><circle cx="82" cy="52" r="7" fill="#13703a"/><path d="m78.5 52 2.4 2.4 4.6-4.6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path class="kf-f-front" d="M4 38a6 6 0 0 1 6-6h100a6 6 0 0 1 6 6l-6 42a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z"/></svg><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<h2 class="kf-title" tabindex="-1">Your document kit is ready</h2>
+<p class="kf-mr" lang="mr">तुमचा कागदपत्र संच तयार आहे</p>
+<p class="kf-crumb" data-kf-crumb></p>
+<div class="kf-stats"><p><b data-kf-n1>0</b><span>certificates</span></p><p><b data-kf-n2>0</b><span>checklist items</span></p></div>
+<ul class="kf-chips" data-kf-chips></ul>
+<p class="kf-mhint" data-kf-mhint hidden>Orange ones depend on your case. The checklist explains each.</p>
+<div class="kf-cta"><a class="btn btn-wa kf-send" href="${waGeneral}" ${ext} data-kf-send>${ic("whatsapp")}Send my kit on WhatsApp</a>
+<div class="kf-cta2"><a class="btn btn-ghost btn-sm" href="https://wa.me/" ${ext} data-kf-share>${ic("share")}Share with family</a><a class="btn btn-ghost btn-sm" href="#your-kit" data-kf-see>${ic("down")}See checklist</a></div>
+<button class="kf-restart" type="button" data-kf-restart>${ic("restart")}Start over</button></div>
+</div>
+</div>
+<p class="sr" aria-live="polite" data-kf-live></p>
+<script type="application/json" id="finder-data">${finderData}</script>
+</div>`;
+// Full-width checklist under the hero, filled by finder.js once a kit is chosen
+const finderKit = () => `
+<div class="wrap"><section class="kf-kit" id="your-kit" data-kf-kit hidden aria-labelledby="kf-kit-h">
+<div class="kf-kit-head"><div><p class="kicker">Your checklist</p><h2 id="kf-kit-h" tabindex="-1">Documents for <span data-kf-for>your work</span></h2><p class="kf-kit-sub" data-kf-sub></p></div>
+<div class="kf-prog"><p data-kf-prog>0 ready</p><div class="kf-bar" aria-hidden="true"><i data-kf-bar></i></div></div></div>
+<div class="kf-certs" data-kf-certs></div>
+<div class="kf-maybe" data-kf-maybe hidden><h3>You may also need</h3><div class="kf-certs" data-kf-mcerts></div></div>
+<p class="kf-note">${ic("info")}<span>These are the documents usually asked for. Many papers, like Aadhaar and photos, repeat across certificates, so you carry fewer than the count. Rules change, so we confirm the exact list for your case before you start. Ticks are saved only on this device.</span></p>
+<div class="btn-row"><a class="btn btn-wa" href="${waGeneral}" ${ext} data-kf-send>${ic("whatsapp")}Send my kit on WhatsApp</a><a class="btn btn-ghost" href="https://wa.me/" ${ext} data-kf-share>${ic("share")}Share with family</a><a class="btn btn-ghost" href="${tel}">${ic("phone")}Call ${esc(site.phoneDisplay)}</a><button class="btn btn-ghost" type="button" data-kf-restart>${ic("restart")}Start over</button></div>
+</section></div>`;
+const finderCss = hashedAsset("finder", "css", minCss(readFileSync(join(SRC, "finder.css"), "utf8")));
+const finderJs = hashedAsset("finder", "js", readFileSync(join(SRC, "finder.js"), "utf8"));
+
 const carousel = (list) => list.length ? `
 <section class="banners" aria-roledescription="carousel" aria-label="Highlights from ${esc(site.name)}"><div class="wrap"><div class="car" data-carousel>
 <div class="car-track" role="group" aria-label="Banners" tabindex="0">${list.map((b, i) => `<figure class="car-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}">${bannerImg(b, { eager: i === 0 })}</figure>`).join("")}</div>
@@ -350,12 +437,11 @@ ${site.stats.asOf ? `<p class="stats-note">From our centre's records, ${esc(site
 };
 
 // Home
-const QUICK = [["Caste", "caste"], ["Income", "income"], ["Domicile", "domicile"], ["PAN card", "pan"], ["Rent agreement", "leave license"], ["Name change", "gazette"]];
 emit("/", "index.html", {
   title: `Aaple Sarkar Seva Kendra in Worli | ${site.name}`,
   description: `Caste, income, domicile, PAN, passport, Gumasta and 20+ government services in Worli, Mumbai. Documents checked, filed and followed up. Call ${site.phoneDisplay}.`,
   schema: [business, faqSchema],
-  head: site.banners?.home?.length ? preloadBanner(site.banners.home[0]) : "",
+  head: (site.banners?.home?.length ? preloadBanner(site.banners.home[0]) : "") + `<link rel="stylesheet" href="${finderCss}"><script src="${finderJs}" defer></script>`,
   body: `
 ${carousel(site.banners?.home || [])}
 <section class="hero"><div class="wrap hero-grid">
@@ -367,15 +453,10 @@ ${carousel(site.banners?.home || [])}
 <ul class="trust"><li>${ic("check")}Serving Worli since ${site.since}</li><li>${ic("check")}Documents checked before filing</li><li>${ic("check")}Help in Marathi, Hindi and English</li></ul>
 <div class="mt-s">${statusPill()}</div>
 </div>
-<div class="finder">
-<h2>What do you need?</h2>
-<div class="search"><label class="sr" for="finder-q">Search all services</label>${ic("search")}<input id="finder-q" type="search" placeholder="Type a service, e.g. caste" autocomplete="off" enterkeyhint="go" aria-controls="finder-results"></div>
-<div class="quick" aria-label="Popular searches">${QUICK.map(([t, q]) => `<a href="/services?q=${encodeURIComponent(q)}" data-fill="${esc(q)}">${t}</a>`).join("")}</div>
-<ul class="results" id="finder-results" aria-label="Matching services">${services.map((s) => `<li data-k="${esc(kw(s))}" data-pop="${s.popular ? 1 : 0}"${s.popular ? "" : " hidden"}><a href="${svcUrl(s)}"><span>${esc(s.name)}</span><small>${s.documents.length} documents</small></a></li>`).join("")}</ul>
-<p class="finder-foot" id="finder-none" hidden>No match. <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a>, we handle many more services.</p>
-<p class="finder-foot"><a href="/services">See all ${services.length} services</a></p>
+${finderCard()}
 </div>
-</div></section>
+${finderKit()}
+</section>
 ${statsBand()}
 <section class="sec" id="services" aria-labelledby="services-h"><div class="wrap">
 <div class="sec-head"><div><p class="kicker">Services</p><h2 id="services-h">Everything we help with</h2></div><p>Pick a category, then open a service to see its document checklist.</p></div>
@@ -598,6 +679,7 @@ write("404.html", page({
 
 /* ---------------- assets & host config ---------------- */
 write(jsName, js);
+for (const [rel, content] of Object.entries(extraAssets)) write(rel, content);
 write("site.webmanifest", JSON.stringify({ name: site.name, short_name: "Tuljabhavani", start_url: `${BASE}/`, display: "browser", background_color: "#ffffff", theme_color: "#12306b", icons: [{ src: `${BASE}/icon-192.png`, sizes: "192x192", type: "image/png" }, { src: `${BASE}/icon-512.png`, sizes: "512x512", type: "image/png" }] }, null, 1));
 // Pre-rendered images (og.png, icons, favicon.ico) come from tools/make-images.mjs → src/static (logo: tools/make-logo.mjs)
 const STATIC = join(SRC, "static");
