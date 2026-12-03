@@ -2,14 +2,29 @@
   "name": "tuljabhavani-site",
   "private": true,
   "type": "module",
-  "description": "Static website for tuljabhavanienterprises.in. No dependencies.",
+  "description": "Static website for tuljabhavanienterprises.in, built with the Astryx design system. Pages are rendered to plain HTML at build time; no JavaScript framework ships to the browser.",
   "scripts": {
     "build": "node build.mjs",
     "check": "node tools/check.mjs",
     "preview": "node serve.mjs 4321",
     "logo": "node tools/make-logo.mjs",
     "images": "node tools/make-images.mjs",
-    "banners": "node tools/make-banners.mjs"
+    "banners": "node tools/make-banners.mjs",
+    "doctor": "astryx doctor --built dist"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@astryxdesign/cli": "^0.7.17",
+    "@astryxdesign/core": "^0.7.17",
+    "@astryxdesign/theme-neutral": "^0.7.17",
+    "@stylexjs/stylex": "^0.19.2",
+    "lucide-react": "^1.86.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

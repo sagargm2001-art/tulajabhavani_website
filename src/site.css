@@ -1,0 +1,218 @@
+/* Tuljabhavani Enterprises: page layout on top of Astryx.
+   Component looks come from the seva theme (themes/seva); this file only places things on the page.
+   Astryx design tokens only, no raw colours. It sits in the `site` layer, after astryx-base and astryx-theme. */
+@layer reset, astryx-base, astryx-theme, site;
+
+@layer site {
+  html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+  html.lg { font-size: 118.75%; } /* the A+ "larger text" button: every Astryx size is in rem */
+  body { overflow-x: hidden; }
+  /* the theme's tokens live inside its wrapper, so the wrapper paints the page colour */
+  [data-astryx-theme] { background-color: var(--color-background-body); color: var(--color-text-primary); min-height: 100vh; }
+  [hidden] { display: none !important; }
+  img { display: block; max-width: 100%; height: auto; }
+  figure { margin: 0; }
+
+  /* page column + bands */
+  .tje-wrap { width: 100%; max-width: 70rem; margin-inline: auto; padding-inline: var(--spacing-4); }
+  @media (min-width: 45em) { .tje-wrap { padding-inline: var(--spacing-6); } }
+  .tje-band { padding-block: var(--spacing-10); }
+  @media (min-width: 60em) { .tje-band { padding-block: calc(var(--spacing-10) * 1.6); } }
+  .tje-band-alt { background: var(--color-background-surface); border-block: var(--border-width) solid var(--color-border); }
+  .tje-band.tje-band-top { padding-block-start: var(--spacing-4); }
+  .tje-measure { max-width: 38em; }
+  .tje-maxw { max-width: 52rem; }
+  .tje-push { margin-inline-start: auto; }
+  .tje-plain { list-style: none; margin: 0; padding: 0; }
+  .tje-kicker { color: var(--color-text-warning); text-transform: uppercase; letter-spacing: .08em; font-weight: var(--font-weight-bold); }
+  .tje-mr { color: var(--color-text-warning); }
+  .tje-tile { display: inline-grid; place-items: center; flex: none; }
+  .tje-h-sm { font-size: var(--font-size-lg); }
+
+  /* the tricolour rule: saffron, white, green from the theme's warning and success colours */
+  .tje-hdr::before, .tje-cta::before {
+    content: ""; display: block; height: var(--spacing-1);
+    background: linear-gradient(90deg, var(--color-warning) 0 33.4%, var(--color-background-surface) 33.4% 66.6%, var(--color-success) 66.6%);
+  }
+
+  /* skip link */
+  .tje-skip { position: absolute; inset-inline-start: var(--spacing-3); top: -6rem; z-index: 100; }
+  .tje-skip:focus { top: var(--spacing-3); }
+
+  /* header */
+  .tje-hdr { position: sticky; top: 0; z-index: 40; background: var(--color-background-surface); border-block-end: var(--border-width) solid var(--color-border); box-shadow: var(--shadow-low); }
+  .tje-hdr .tje-wrap { padding-block: var(--spacing-1-5); }
+  .tje-brand { text-decoration: none; min-width: 0; }
+  .tje-brand:hover { text-decoration: none; }
+  .tje-logo { width: 3.875rem; }
+  .tje-brand-txt { min-width: 0; border-inline-start: var(--border-width) solid var(--color-border); padding-inline-start: var(--spacing-2-5, var(--spacing-2)); }
+  .tje-brand-name { line-height: 1.15; }
+  .tje-brand-sub { color: var(--color-text-warning); }
+  @media (max-width: 29.99em) { .tje-brand-sub { display: none; } .tje-brand-name { font-size: var(--font-size-sm); } }
+  @media (min-width: 45em) { .tje-hdr .tje-logo { width: 4.8rem; } }
+  @media (min-width: 67.5em) { .tje-hdr .tje-logo { width: 5.375rem; } }
+  .tje-nav, .tje-hdr-call { display: none; }
+  @media (min-width: 60em) {
+    .tje-nav { display: flex; }
+    .tje-hdr-call { display: inline-flex; }
+    .tje-menu { display: none; }
+  }
+  @media (max-width: 22em) { .tje-textsize { display: none; } }
+
+  /* phone menu: a native <details>, so it opens without JavaScript */
+  .tje-menu { position: relative; }
+  .tje-menu > summary { list-style: none; cursor: pointer; }
+  .tje-menu > summary::-webkit-details-marker { display: none; }
+  .tje-menu-pop { position: absolute; inset-inline-end: 0; top: calc(100% + var(--spacing-2)); min-width: 15rem; z-index: 60; }
+  .tje-menu-item { justify-content: flex-start; }
+
+  /* hero */
+  .tje-hero {
+    padding-block: var(--spacing-8) var(--spacing-10);
+    background:
+      radial-gradient(55% 65% at 92% 6%, var(--color-background-orange), transparent 70%),
+      radial-gradient(45% 60% at 0% 100%, var(--color-background-green), transparent 70%);
+  }
+  @media (max-width: 30em) { .tje-hero-h { font-size: var(--font-size-4xl); } } /* five lines of display type is too much on a phone */
+  @media (min-width: 60em) { .tje-hero { padding-block: calc(var(--spacing-10) * 1.4) calc(var(--spacing-10) * 1.8); } }
+  .tje-eyebrow { align-self: flex-start; }
+  .tje-finder { border-block-start: var(--spacing-1) solid var(--color-warning); }
+  .tje-results { max-height: 19rem; overflow: auto; }
+
+  /* trust numbers */
+  .tje-stat-n { color: var(--color-text-accent); line-height: 1.1; }
+
+  /* service desk */
+  .tje-docs-n { white-space: nowrap; }
+  @media (max-width: 29.99em) { .tje-docs-n { display: none; } }
+  .tje-desk-q { max-width: 34rem; }
+  .tje-panel { border-block-start: var(--spacing-1) solid var(--color-warning); }
+  .tje-panel.enter { animation: tje-in var(--duration-medium) var(--ease-entrance); }
+  .tje-desk.searching .tje-desk-tabs, .tje-desk.searching .tje-panel-n { display: none; }
+  .tje-desk-tabs .astryx-badge { margin-inline-start: var(--spacing-1); }
+
+  /* how it works */
+  .tje-step-n { line-height: 1; }
+
+  /* visit + map facade */
+  .tje-addr { font-style: normal; }
+  .tje-branch { border-block-start: var(--border-width) dashed var(--color-border-emphasized); padding-block-start: var(--spacing-2); }
+  .tje-hours .tje-hours-t { text-align: end; }
+  .tje-hours tr.is-today td { font-weight: var(--font-weight-bold); color: var(--color-text-accent); }
+  .tje-map {
+    position: relative; overflow: hidden; min-height: 16rem;
+    background:
+      linear-gradient(90deg, transparent 47%, var(--color-border-emphasized) 47% 53%, transparent 53%),
+      linear-gradient(0deg, transparent 60%, var(--color-border-emphasized) 60% 64%, transparent 64%),
+      linear-gradient(32deg, transparent 30%, var(--color-border) 30% 33%, transparent 33%),
+      var(--color-background-muted);
+  }
+  .tje-map-in { min-height: 16rem; height: 100%; }
+  .tje-map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  /* banner carousel: swiping works without JavaScript; app.js adds arrows, dots and autoplay */
+  .tje-car { position: relative; overflow: hidden; }
+  .tje-car-track { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .tje-car-track::-webkit-scrollbar { display: none; }
+  .tje-car-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .tje-car-slide img { width: 100%; }
+  .tje-car-btn { position: absolute; top: 50%; translate: 0 -50%; }
+  .tje-car-prev { inset-inline-start: var(--spacing-2); }
+  .tje-car-next { inset-inline-end: var(--spacing-2); }
+  @media (max-width: 44.99em) { .tje-car-btn { display: none; } } /* phones: swipe + dots; arrows would cover the banner text */
+  .tje-dot { appearance: none; border: 0; background: none; width: 2rem; height: 1.5rem; padding: 0; cursor: pointer; display: grid; place-items: center; }
+  .tje-dot::before { content: ""; width: .625rem; height: .625rem; border-radius: var(--radius-full); background: var(--color-border-emphasized); transition: width var(--duration-medium) var(--ease-standard), background-color var(--duration-medium) var(--ease-standard); }
+  .tje-dot[aria-current=true]::before { width: 1.625rem; background: var(--color-warning); }
+  .tje-dot:focus-visible { outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color); outline-offset: var(--focus-outline-offset); border-radius: var(--radius-element); }
+
+  /* inner pages */
+  .tje-phead { padding-block: var(--spacing-6) var(--spacing-4); background: linear-gradient(180deg, var(--color-accent-muted), transparent); }
+  main > .tje-phead:last-child { padding-block-end: var(--spacing-12); } /* a page that is only a heading (404) */
+  .tje-detail-wrap { padding-block: var(--spacing-4) calc(var(--spacing-10) * 1.4); }
+  .tje-detail { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 60em) {
+    .tje-detail { grid-template-columns: minmax(0, 1fr) 21.25rem; }
+    .tje-aside { position: sticky; top: 6.5rem; }
+  }
+  .tje-prose { min-width: 0; overflow-wrap: anywhere; }
+  .tje-prose-h { margin-block-start: var(--spacing-4); }
+  .tje-ul, .tje-ol { margin: 0; padding-inline-start: 1.25em; }
+  .tje-ul { list-style: disc; }
+  .tje-ol { list-style: decimal; }
+  .tje-ul > li::marker, .tje-ol > li::marker { color: var(--color-warning); font-weight: var(--font-weight-bold); }
+  .tje-figure img { width: 100%; border-radius: var(--radius-container); border: var(--border-width) solid var(--color-border); }
+  .tje-figure figcaption { margin-block-start: var(--spacing-1-5); }
+
+  /* document checklist */
+  .tje-checklist { border-block-start: var(--spacing-1) solid var(--color-accent); }
+  .tje-docs .astryx-checkbox-input { padding: var(--spacing-2) var(--spacing-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-element); transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+  .tje-docs .astryx-checkbox-input:hover { border-color: var(--color-border-emphasized); }
+  .tje-docs .astryx-checkbox-input:has(input:checked) { background: var(--color-success-muted); border-color: var(--color-border-success); }
+  .tje-docs .astryx-checkbox-input:has(input:checked) label { text-decoration: line-through; color: var(--color-text-secondary); }
+
+  /* navy call-to-action card */
+  .tje-cta { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); position: relative; padding-block-start: 0; overflow: hidden; }
+  .tje-cta::before { margin-inline: calc(var(--spacing-5) * -1); margin-block-end: var(--spacing-5); }
+  .tje-cta-p { color: color-mix(in oklab, var(--color-on-accent) 86%, var(--color-accent)); }
+  /* the secondary Call button on the navy card: a light outline instead of a grey fill */
+  .tje-cta .tje-cta-call { background-color: color-mix(in oklab, var(--color-on-accent) 10%, transparent); color: var(--color-on-accent); box-shadow: inset 0 0 0 var(--border-width) color-mix(in oklab, var(--color-on-accent) 50%, transparent); }
+  .tje-cta .tje-cta-call:hover { background-color: color-mix(in oklab, var(--color-on-accent) 18%, transparent); }
+
+  /* enquiry form: the service list is a native <select> inside an Astryx Field */
+  .tje-select {
+    appearance: none; width: 100%; min-height: var(--size-element-lg); font: inherit; color: var(--color-text-primary);
+    padding-inline: var(--spacing-3) var(--spacing-8);
+    border: var(--border-width) solid var(--color-border-emphasized); border-radius: var(--radius-element);
+    background:
+      linear-gradient(45deg, transparent 50%, var(--color-icon-secondary) 50%) calc(100% - 1.2rem) 55% / .35rem .35rem no-repeat,
+      linear-gradient(135deg, var(--color-icon-secondary) 50%, transparent 50%) calc(100% - .85rem) 55% / .35rem .35rem no-repeat,
+      var(--color-background-surface);
+  }
+  .tje-select:focus-visible { outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color); outline-offset: var(--focus-outline-offset); }
+  .tje-err { color: var(--color-text-error); font-weight: var(--font-weight-semibold); }
+  .tje-err:empty { display: none; }
+  .astryx-text-input:has([aria-invalid=true]) { border-color: var(--color-border-error); box-shadow: var(--shadow-inset-error); }
+
+  /* footer: navy, text in the theme's on-accent colour */
+  .tje-ftr {
+    background: var(--color-accent); color: var(--color-on-accent);
+    padding-block: var(--spacing-10) calc(var(--spacing-10) * 2.8);
+    border-block-start: var(--spacing-1) solid transparent;
+    border-image: linear-gradient(90deg, var(--color-warning) 0 33.4%, var(--color-background-surface) 33.4% 66.6%, var(--color-success) 66.6%) 1;
+  }
+  @media (min-width: 45em) { .tje-ftr { padding-block-end: var(--spacing-10); } }
+  .tje-ftr-h { font-size: var(--font-size-base); color: color-mix(in oklab, var(--color-warning) 45%, var(--color-on-accent)); }
+  .tje-ftr a { text-decoration: none; }
+  .tje-ftr a:hover { text-decoration: underline; }
+  .tje-ftr-logo { align-self: flex-start; }
+  .tje-ftr .tje-logo { width: 7.75rem; }
+  .tje-ftr-note { padding-block-start: var(--spacing-5); border-block-start: var(--border-width) solid color-mix(in oklab, var(--color-on-accent) 22%, var(--color-accent)); color: color-mix(in oklab, var(--color-on-accent) 82%, var(--color-accent)); }
+  @media (min-width: 45em) and (max-width: 77.49em) { .tje-ftr-note { padding-inline-end: 5rem; } }
+
+  /* floating Call + WhatsApp, bottom right */
+  .tje-fab { position: fixed; z-index: 50; inset-inline-end: max(var(--spacing-4), env(safe-area-inset-right)); bottom: calc(var(--spacing-4) + env(safe-area-inset-bottom)); transition: translate var(--duration-medium) var(--ease-standard); }
+  @media (min-width: 45em) { .tje-fab { inset-inline-end: var(--spacing-6); bottom: var(--spacing-6); } }
+  .tje-fab .astryx-button { border-radius: var(--radius-full); }
+  .tje-fab-call { margin-inline-end: var(--spacing-1); box-shadow: 0 0 0 var(--border-width-thick, var(--border-width)) var(--color-on-accent), var(--shadow-high); } /* stays visible over the navy footer */
+  @media (max-width: 44.99em) { body:has(input:focus, textarea:focus, select:focus) .tje-fab { translate: 0 calc(100% + 3rem); } }
+
+  /* motion: movement only (never fading), so text contrast stays full */
+  @keyframes tje-in { from { translate: 0 .5rem; } to { translate: 0 0; } }
+  @keyframes tje-rise { from { translate: 0 1rem; } to { translate: 0 0; } }
+  @keyframes tje-ring { from { box-shadow: var(--shadow-high), 0 0 0 0 color-mix(in srgb, var(--color-success) 55%, transparent); } to { box-shadow: var(--shadow-high), 0 0 0 1rem transparent; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .tje-fab-wa { animation: tje-ring 2.2s ease-out 1.6s 3; }
+    @supports (animation-timeline: view()) {
+      .tje-reveal { animation: tje-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+
+  @media print {
+    .tje-hdr, .tje-fab, .tje-ftr, .tje-aside, .no-print, .tje-banners, .tje-skip, .tje-phead .astryx-button { display: none !important; }
+    .tje-checklist { box-shadow: none; border: 0; }
+    .tje-docs .astryx-checkbox-input { border: 0; padding: var(--spacing-1) 0; }
+  }
+}

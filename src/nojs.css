@@ -1,0 +1,10 @@
+/* Loaded only inside <noscript>. Pages are built in their "JavaScript on" state (one category open, FAQ closed)
+   so there is no layout shift when app.js runs; without JavaScript this sheet unfolds everything instead.
+   It joins the site layer, because site.css has `[hidden] { display: none !important }` there, and an
+   !important rule in a layer beats one outside it. Inside the same layer the more specific selectors below win. */
+@layer site {
+  [data-js], .tje-desk-tabs, .tje-textsize, [data-map] { display: none !important; }
+  .tje-panel[hidden] { display: block !important; }
+  .tje-faq .astryx-collapsible-content { display: block !important; }
+  .tje-faq .astryx-collapsible-trigger .astryx-icon { display: none !important; }
+}

@@ -1,0 +1,66 @@
+{
+  "name": "seva",
+  "like": "neutral",
+  "mode": "light-only",
+  "settings": [
+    {
+      "thing": "accent",
+      "value": "#12306b",
+      "source": "dial"
+    },
+    {
+      "thing": "neutral",
+      "value": "#5b6884",
+      "source": "dial"
+    },
+    {
+      "thing": "success",
+      "value": "#138808",
+      "source": "dial"
+    },
+    {
+      "thing": "danger",
+      "value": "#b42318",
+      "source": "dial"
+    },
+    {
+      "thing": "warning",
+      "value": "#e1671f",
+      "source": "dial"
+    },
+    {
+      "thing": "text-size",
+      "value": "larger",
+      "source": "dial"
+    },
+    {
+      "thing": "corners",
+      "value": "large",
+      "source": "dial"
+    },
+    {
+      "thing": "headings",
+      "value": "bold",
+      "source": "dial",
+      "axis": "weight"
+    },
+    {
+      "thing": "headings",
+      "value": "tight",
+      "source": "dial",
+      "axis": "tracking"
+    },
+    {
+      "thing": "spacing",
+      "value": "roomy",
+      "source": "dial"
+    },
+    {
+      "thing": "font",
+      "value": "Figtree, Nirmala UI, system-ui, sans-serif",
+      "source": "dial"
+    }
+  ],
+  "lifted": [],
+  "palette": "0809dc19768c74797739fbdc4cd126ede70d27e7efd58a71c471401ec259327c"
+}

@@ -1,17 +1,19 @@
 # tuljabhavanienterprises.in: rebuild
 
-A static, multi-page rebuild of the Tuljabhavani Enterprises website (a document and government-services centre in Worli, Mumbai). It has no framework and no dependencies, and it makes no third-party requests on page load.
+A static, multi-page rebuild of the Tuljabhavani Enterprises website (a document and government-services centre in Worli, Mumbai). The pages are built with the [Astryx](https://www.npmjs.com/package/@astryxdesign/core) design system: React components are rendered to plain HTML when the site is built, so visitors download no framework, and the site makes no third-party requests on page load.
 
 ```
+npm ci            # once: installs the build tools (Astryx, React, esbuild); nothing from them ships as JavaScript
 npm run build     # node build.mjs        → dist/
 npm run check     # node tools/check.mjs  → SEO / a11y / contrast checks on dist/
+npm run doctor    # astryx doctor --built dist → checks the Astryx setup and the theme
 npm run preview   # node serve.mjs 4321   → http://localhost:4321 (behaves like Cloudflare Pages)
 npm run logo      # node tools/make-logo.mjs → src/brand/logo-original.png → header/footer WebP, trimmed PNG, "e" mark (needs Chrome/Edge)
 npm run images    # node tools/make-images.mjs → og.png, icons, favicon.ico from the logo (needs Chrome/Edge)
 npm run banners   # node tools/make-banners.mjs → src/banners-src/*.png → responsive WebP (needs Chrome/Edge)
 ```
 
-**Look:** a government-portal theme (saffron, navy and green, a tricolour strip and a navy footer) to match the old site and the shop's banners. Light theme only.
+**Look:** Astryx components in a custom theme, **seva** (`themes/seva/`), made with the Astryx theme editor on top of its neutral theme: navy for actions and headings, saffron for small labels and Marathi lines, India-green for WhatsApp, a tricolour strip on the header and footer, large corners and bold, tight headings. The text is the Figtree font (self-hosted, 16 px base), and Marathi falls back to the system's Devanagari font. Light theme only. To change colours, fonts, corners or spacing, use the theme editor (`npx astryx experimental theme editor set seva …`, see `AGENTS.md`), not page CSS.
 
 **Logo:** the same Aaple Sarkar + Maha e-Seva Kendra logo the old site used, shown in the header (next to the centre's name) and footer of every page, in the app icons and in the WhatsApp/Facebook preview image. The favicon uses only the tricolour "e" symbol from it, because the full logo can't be read at 16–48 px. The original is the old site's `/admin/assets/images/logo/1759816423aaple-sarkar.png` (583×380 PNG, 34 KB), now 4–17 KB WebP with `srcset`.
 
@@ -21,13 +23,13 @@ Source: Lighthouse 13.5 report from 30 Nov 2026 (desktop): **Performance 62 · A
 
 | Area | Problem on the old site | What the rebuild does |
 |---|---|---|
-| Performance | 15.8 MB page. Banner PNGs of 1.6–2.4 MB each, with no caching (`Cache-Control: none`) | Banners and the logo are responsive WebP (logo 4–17 KB, banners 34–193 KB), cached for a year under hashed names. HTML is about 16 KB gzipped, with CSS inlined |
+| Performance | 15.8 MB page. Banner PNGs of 1.6–2.4 MB each, with no caching (`Cache-Control: none`) | Banners and the logo are responsive WebP (logo 4–17 KB, banners 34–193 KB), cached for a year under hashed names. The home page HTML is about 25 KB gzipped. The stylesheet (20 KB gzipped) and the script (5 KB) are separate files, cached for a year |
 | Performance | LCP 6.5 s: the hero is a CSS background image in an Owl carousel, found late | The hero is text, so LCP is the `<h1>`. Nothing blocks rendering |
-| Performance | CLS 0.222 from web fonts (Font Awesome ×3, Themify, Open Sans) and unsized images | System fonts and inline SVG icons. No web fonts, so nothing shifts |
-| Performance | jQuery, Bootstrap, Popper, plugins.css (89 KB, 95% unused), core.min.js, Google Translate, Elfsight, hit counter | One 8.7 KB deferred script (app.js), which is only enhancement |
+| Performance | CLS 0.222 from web fonts (Font Awesome ×3, Themify, Open Sans) and unsized images | Inline SVG icons (Lucide) and every image sized. One self-hosted font (Figtree), with the two weights used first preloaded |
+| Performance | jQuery, Bootstrap, Popper, plugins.css (89 KB, 95% unused), core.min.js, Google Translate, Elfsight, hit counter | One 13 KB deferred script (app.js, 5 KB gzipped), which is only enhancement. No React or other framework runs in the browser |
 | Best practices | 22 third-party cookies (Google Translate, Elfsight); console errors: `countdown` TypeError, Elfsight `APP_VIEWS_LIMIT_REACHED` | No third parties and no cookies. The Google map loads only when someone taps "Show map here" |
-| Best practices / security | No CSP, HSTS, XFO or COOP; PHP 7.4 (end of life) exposed in a header; PHPSESSID cookie on every page | `_headers` sets a strict CSP (hash-pinned styles, `script-src 'self'`, Trusted Types), HSTS, XFO, COOP, nosniff and Permissions-Policy. No server code |
-| Accessibility | Zoom disabled (`user-scalable=no`), no `<main>`, unnamed buttons and links (carousel dots, flip cards, WhatsApp/Call icons), images without alt, low-contrast text, auto-scrolling service list | Zoom allowed, plus an A+ larger-text button. Landmarks and a skip link. Every control is named. All colour pairs are 5.5:1 or better in both themes. No auto-motion, and `prefers-reduced-motion` is respected |
+| Best practices / security | No CSP, HSTS, XFO or COOP; PHP 7.4 (end of life) exposed in a header; PHPSESSID cookie on every page | `_headers` sets a strict CSP (`style-src 'self'` with no inline styles, `script-src 'self'`, Trusted Types), HSTS, XFO, COOP, nosniff and Permissions-Policy. No server code |
+| Accessibility | Zoom disabled (`user-scalable=no`), no `<main>`, unnamed buttons and links (carousel dots, flip cards, WhatsApp/Call icons), images without alt, low-contrast text, auto-scrolling service list | Zoom allowed, plus an A+ larger-text button. Landmarks and a skip link. Every control is named. Every text colour pair is 4.5:1 or better (`tools/check.mjs` reads them from the theme). No auto-motion, and `prefers-reduced-motion` is respected |
 | SEO | Malformed meta description (`<meta description=…>`), so none on any page; 30 "Click Here" links; the same `<title>` on several pages; no LocalBusiness schema; no Open Graph, so WhatsApp shares had no preview | A unique title and description on each of the 36 pages. Descriptive link text. ProfessionalService, Service, BreadcrumbList, ItemList and FAQ JSON-LD. OG image for WhatsApp previews. Sitemap, robots.txt and llms.txt |
 | Leads | The form's WhatsApp button used `wa.me/9892920688` (no 91, so it failed); on Contact it crashed; email was required and phone optional; State/City/Pincode asked for a walk-in shop | Name, mobile and service only, with the mobile number validated. Sends to `wa.me/91…`. Floating Call and WhatsApp buttons on every page (on service pages the WhatsApp message names the service) |
 | Trust | Template leftovers ("World-Wide Logistic Services", "48+ Clients Worldwide"), contradictory numbers (12 vs 20+ years), `mssetu.gov@gmail.com`, government branding, no disclaimer, no privacy policy | One source of truth (`site.json`). A "private facilitation centre, not a government office" notice. DPDP-style privacy policy |
@@ -45,7 +47,7 @@ Source: Lighthouse 13.5 report from 30 Nov 2026 (desktop): **Performance 62 · A
   - An "Open now / closes 7 pm" status, worked out in India time, with today highlighted in the hours table.
   - An enquiry form that opens WhatsApp with the message already written.
   - A "Trusted by thousands of applicants in Mumbai" band on the home and About pages: 5,320+ certificates issued, 4,210+ happy citizens, 12 years of service, 8,500+ services processed (English and Marathi). The numbers count up once when they scroll into view. The real figure is always in the HTML, so search engines, no-JS visitors and reduced-motion users see it directly. Edit them in `site.json → stats`. "Years" is worked out from `since`.
-  - Floating Call and WhatsApp buttons, bottom right, like the old site but smaller. They show a label on hover or keyboard focus. The WhatsApp button pulses softly three times after the page loads, then stays still (no pulse for reduced motion). On phones they slide away while someone is typing in a form. Directions are on the home "Visit us" panel and the Contact page.
+  - Floating Call and WhatsApp buttons, bottom right, like the old site but smaller. The WhatsApp button pulses softly three times after the page loads, then stays still (no pulse for reduced motion). On phones they slide away while someone is typing in a form. Directions are on the home "Visit us" panel and the Contact page.
   - A larger-text toggle. Cards slide in gently on scroll; they only move and never fade, so text contrast always stays full.
 - **Content** for the 29 service pages comes from the old site's own service pages (`tools/import-old-content.py`). The repeated "Why choose…" block was removed because it was duplicate content.
 
@@ -76,14 +78,28 @@ Source: Lighthouse 13.5 report from 30 Nov 2026 (desktop): **Performance 62 · A
 
 **Shareable preview (GitHub Pages):** every push to `main` runs `.github/workflows/pages.yml`. It builds and checks the site, then builds a preview with `PAGES_URL=https://<owner>.github.io/<repo>` and publishes it to the `gh-pages` branch. In that build all links carry the `/<repo>/` prefix, WhatsApp previews point at the preview, and every page is `noindex` so Google never sees it as a copy of the real site. GitHub Pages ignores `_headers` and `_redirects`, so the CSP and security headers only apply on Cloudflare Pages or Netlify.
 
-**Note:** the CSP pins the exact hash of the inline CSS. Always deploy the `dist/` that a single `node build.mjs` run produced. If you hand-edit CSS inside `dist/`, the browser will refuse to load it.
+**Note:** always deploy the whole `dist/` that a single `node build.mjs` run produced. The stylesheet, script and font names carry a content hash, and the pages point at exactly those files.
+
+## How the pages are built
+
+`build.mjs` bundles `src/site/*.jsx` with esbuild and renders every page with React's `renderToStaticMarkup`, inside the Astryx `<Theme>`. Then it:
+
+1. **Records component states.** Astryx shows state (open, ticked, selected) by swapping classes, which normally needs React in the browser. The build renders each stateful part once per state (FAQ answer, checklist tick, category tabs, A+ toggle, open/closed dot) and puts the differences in a small table inside `app.js`, which applies them. A table is used only when every state has the same elements, and `app.js` falls back to plain attributes otherwise.
+2. **Moves inline styles into classes.** A few components write `style=""` (grid columns, progress bar), which the CSP blocks. Each value becomes an `s-<hash>` class in the stylesheet.
+3. **Drops unused CSS.** Astryx ships every component (~400 KB). Only rules whose classes appear in a page or a state table are kept (~120 KB). Theme tokens, fonts and `src/site.css` are kept whole.
+4. **Shortens class names.** The ~650 atomic class names (`x1k57tk5`) become `x0`, `x1`… in the pages, the stylesheet and the state tables, which cuts about a quarter off each page.
+
+Pages are built in their "JavaScript on" state, so nothing moves when the script runs. For visitors without JavaScript, `src/nojs.css` (loaded in `<noscript>`) shows every category and every FAQ answer, and hides the controls that need the script.
 
 ## 5. Layout
 
 ```
 src/data/site.json       business details, hours, categories (edit this)
 src/data/services.json   29 services: names, Marathi names, documents, sections (edit this)
-src/styles.css           all styles (inlined into each page)
+src/site/                the pages, made of Astryx components (render.jsx, pages.jsx, blocks.jsx, kit.jsx, chrome.jsx, icons.jsx)
+src/site.css             page layout and the few looks the theme doesn't cover (tokens only, no raw colours)
+src/nojs.css             unfolds tabs and FAQ when JavaScript is off
+themes/seva/             the theme (edit with the Astryx theme editor); src/themes/ and src/astryx-themes.js are generated from it
 src/app.js               progressive enhancement (no innerHTML, so it is Trusted-Types safe)
 src/static/              og.png, icons, favicon.ico (from tools/make-images.mjs)
 src/brand/               logo-original.png (from the old site); logo.png + logo-mark.png and src/static/logo/ + src/data/logo.json are generated by tools/make-logo.mjs
