@@ -372,7 +372,9 @@ address{font-style:normal;line-height:1.6;margin-bottom:16px}
 
 /* floating Call + WhatsApp, bottom right on every page (like the old site, but smaller and quieter) */
 .fab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:50;display:grid;gap:12px;justify-items:end;transition:translate .25s ease}
-.fab-btn{display:flex;align-items:center;gap:10px;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.fab-btn{display:flex;align-items:center;gap:10px;text-decoration:none;-webkit-tap-highlight-color:transparent;pointer-events:none}
+/* only the round buttons (and a label while it shows) take taps: the hidden labels used to catch taps meant for the page */
+.fab{pointer-events:none}.fab-ico,.fab-btn:hover .fab-lbl,.fab-btn:focus-visible .fab-lbl{pointer-events:auto}
 .fab-ico{position:relative;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 0 0 2px #fff,0 8px 20px -8px rgb(15 31 61/.55);transition:transform .18s ease,box-shadow .18s ease}
 .fab-ico .ico{width:24px;height:24px}
 .fab-wa .fab-ico{background:#1da851}

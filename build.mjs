@@ -97,6 +97,10 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  pause: '<path d="M9 5v14M15 5v14"/>',
+  play: '<path d="M7.5 5.2v13.6L19 12z"/>',
+  shuffle: '<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.4-1.6 4.6-3.6M13.4 9.6C14.6 7.6 16 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  flip: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
   store: '<path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/>',
@@ -285,9 +289,9 @@ ${groups.map((g) => `<section class="desk-panel" id="panel-${g.key}" data-panel=
 const featureFiles = {};
 const asset = (name, ext, content) => { const rel = `assets/${name}.${sha(content, "hex").slice(0, 10)}.${ext}`; featureFiles[rel] = content; return "/" + rel; };
 
-/* ---------------- service card deck (home) ----------------
-   Every service as a certificate-style card. src/deck.js turns the row into a swipeable stack (phones) or a
-   coverflow (wide screens); tap a card to flip it for the document list and a WhatsApp button.
+/* ---------------- service card ring (top of the home page, in place of the banners) ----------------
+   Every service as a certificate-style card. src/deck.js floats the cards round a 3D ring that drifts on its own;
+   drag or swipe to spin it, tap a card to bring it to the front, tap again to flip it for the document list.
    Without JS it is a scroll-snap row of card links. The crest and seal are the centre's own marks, not government ones. */
 const deckHead = () => `<link rel="stylesheet" href="${asset("deck", "css", minCss(readFileSync(join(SRC, "deck.css"), "utf8")))}">\n<script src="${asset("deck", "js", readFileSync(join(SRC, "deck.js"), "utf8"))}" defer></script>`;
 const deck = () => {
@@ -342,17 +346,22 @@ ${more > 0 ? `<p class="dc-more">+ ${more} more on the full checklist</p>` : ""}
   return `${defs}
 <div class="deck" data-deck>
 <div class="deck-chips" role="group" aria-label="Show cards for" data-js hidden>${chips.map(([k, t, n], i) => `<button class="deck-chip" type="button" data-f="${k}" data-c="${k}" aria-pressed="${i === 0}">${esc(t)}<span>${n}</span></button>`).join("")}</div>
-<ol class="deck-track" aria-label="Service cards">${order.map(card).join("")}</ol>
-<p class="deck-hint" aria-hidden="true" data-js hidden>Swipe for more ${ic("arrow")}</p>
-<div class="deck-bar" data-js hidden>
+<div class="deck-stage">
+<div class="ring-floor" aria-hidden="true"><i></i><b></b></div>
+<ol class="deck-track" aria-label="Service cards" aria-roledescription="carousel">${order.map(card).join("")}</ol>
+<p class="deck-hint" aria-hidden="true" data-js hidden>${ic("arrow")}Drag to spin${ic("arrow")}</p>
+</div>
+<div class="deck-ctl" data-js hidden>
+<div class="deck-bar">
 <button class="deck-nav deck-prev" type="button" aria-label="Previous card">${ic("arrow")}</button>
 <div class="deck-meter"><p class="deck-count" aria-live="polite"><b data-n>1</b> / <span data-t>${order.length}</span><span class="sr" data-now></span></p><div class="deck-progress" aria-hidden="true"><i></i></div></div>
 <button class="deck-nav deck-next" type="button" aria-label="Next card">${ic("arrow")}</button>
 </div>
-<div class="deck-tools" data-js hidden><button class="btn btn-ghost btn-sm" type="button" data-flipcur>Flip card</button><button class="btn btn-ghost btn-sm" type="button" data-shuffle>Shuffle</button></div>
-<p class="deck-tip" data-js hidden><span class="tip-touch">Swipe for more. Tap a card to see the documents.</span><span class="tip-mouse">Drag, use the arrows or the ← → keys. Click a card to flip it.</span></p>
+<div class="deck-tools"><button class="btn btn-ghost btn-sm" type="button" data-flipcur>${ic("flip")}Flip card</button><button class="btn btn-ghost btn-sm" type="button" data-shuffle>${ic("shuffle")}Shuffle</button><button class="btn btn-ghost btn-sm" type="button" data-spin>${ic("pause")}${ic("play")}<span>Pause</span></button></div>
 </div>
-<p class="desk-foot deck-foot"><a href="/services">View all ${services.length} services as a list</a> · Can't find yours? <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a></p>`;
+<p class="deck-tip" data-js hidden><span class="tip-touch">Swipe to spin the ring. Tap a card to bring it forward, tap again for its documents.</span><span class="tip-mouse">Drag the ring, use the arrows or the ← → keys. Click a card to bring it forward, click again to flip it.</span></p>
+</div>
+<p class="deck-foot"><a href="/services">View all ${services.length} services as a list</a> · Can't find yours? <a href="${waGeneral}" ${ext}>Ask us on WhatsApp</a></p>`;
 };
 
 const hoursTable = () => `<table class="hours"><caption class="sr">Opening hours</caption><tbody>${site.hours.week.map((d) => `<tr data-day="${d.day}"><th scope="row">${d.day}</th><td>${d.open ? `${nice(d.open)} – ${nice(d.close)}` : "Closed"}</td></tr>`).join("")}</tbody></table>${site.hours.confirmed ? "" : '<p class="note">Hours are being confirmed. Please call before visiting.</p>'}`;
@@ -393,13 +402,16 @@ const faqs = [
 const faqHtml = `<div class="faq">${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
 const faqSchema = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
 
-const carousel = (list) => list.length ? `
-<section class="banners" aria-roledescription="carousel" aria-label="Highlights from ${esc(site.name)}"><div class="wrap"><div class="car" data-carousel>
-<div class="car-track" role="group" aria-label="Banners" tabindex="0">${list.map((b, i) => `<figure class="car-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}">${bannerImg(b, { eager: i === 0 })}</figure>`).join("")}</div>
-${list.length > 1 ? `<button class="car-btn car-prev" type="button" data-js hidden aria-label="Previous banner">${ic("arrow")}</button><button class="car-btn car-next" type="button" data-js hidden aria-label="Next banner">${ic("arrow")}</button>
-<div class="car-bar" data-js hidden>${list.map((b, i) => `<button class="car-dot" type="button" aria-label="Show banner ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("")}<button class="car-pause" type="button">Pause</button></div>` : ""}
-</div></div></section>` : "";
-const preloadBanner = (b) => bannerMeta[b.name] ? `<link rel="preload" as="image" type="image/webp" imagesrcset="${srcset(b.name)}" imagesizes="${BANNER_SIZES}" fetchpriority="high">` : "";
+// The ring stage at the very top of the home page (it replaced the old banner carousel; the about page keeps its banner)
+const ringStage = () => `
+<section class="ring-sec" id="services" aria-labelledby="ring-h"><div class="wrap">
+<div class="ring-head">
+<p class="ring-kicker">${ic("star")}${services.length} services · one counter in Worli</p>
+<h2 id="ring-h">Every service we handle, <span>in one spin.</span></h2>
+<p class="ring-mr" lang="mr">आमच्या सर्व ${services.length} सेवा, एकाच ठिकाणी</p>
+</div>
+${deck()}
+</div></section>`;
 
 /* ---------------- pages ---------------- */
 rmSync(OUT, { recursive: true, force: true });
@@ -429,9 +441,9 @@ emit("/", "index.html", {
   title: `Aaple Sarkar Seva Kendra in Worli | ${site.name}`,
   description: `Caste, income, domicile, PAN, passport, Gumasta and 20+ government services in Worli, Mumbai. Documents checked, filed and followed up. Call ${site.phoneDisplay}.`,
   schema: [business, faqSchema],
-  head: (site.banners?.home?.length ? preloadBanner(site.banners.home[0]) : "") + deckHead(),
+  head: deckHead(),
   body: `
-${carousel(site.banners?.home || [])}
+${ringStage()}
 <section class="hero"><div class="wrap hero-grid">
 <div>
 <p class="eyebrow">${ic("pin")}${esc(site.descriptor)}, Mumbai</p>
@@ -451,10 +463,6 @@ ${carousel(site.banners?.home || [])}
 </div>
 </div></section>
 ${statsBand()}
-<section class="sec deck-sec" id="services" aria-labelledby="services-h"><div class="wrap">
-<div class="sec-head"><div><p class="kicker">Services</p><h2 id="services-h">Everything we help with</h2></div><p>Swipe through our ${services.length} service cards. Tap one to see the documents you need.</p></div>
-${deck()}
-</div></section>
 
 <section class="sec sec-alt" id="how" aria-labelledby="how-h"><div class="wrap">
 <div class="sec-head"><div><p class="kicker">How it works</p><h2 id="how-h">Four steps, one visit for most services</h2></div></div>

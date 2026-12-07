@@ -1,6 +1,8 @@
-// Service card deck (home page). Progressive enhancement: the HTML is a scroll-snap row of card links.
-// This turns it into a swipeable stack (phones) or a coverflow (wide screens), deals the cards in once,
-// and flips a card to show its document list. No innerHTML (Trusted Types); no animation frames while idle.
+// Service card ring (top of the home page). Progressive enhancement: the HTML is a scroll-snap row of card links.
+// This floats every card round a 3D ring that drifts on its own and lingers on each card. Drag or swipe to spin it
+// (with a fling), tap a card to bring it to the front, tap the front card to flip it for the documents.
+// Hand-rolled projection, no 3D library: one rAF loop that stops when nothing moves or the ring is off screen.
+// CSP and Trusted Types safe: no innerHTML; styles are set through the CSSOM only.
 (() => {
   "use strict";
   const root = document.querySelector("[data-deck]");
@@ -12,23 +14,34 @@
   if (cards.length < 2) return;
   const mq = (q) => window.matchMedia(q);
   const reduce = mq("(prefers-reduced-motion: reduce)");
-  const wide = mq("(min-width: 880px)");
-  const coarse = mq("(pointer: coarse)");
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
   };
   const front = (li) => $(".dcard-front", li);
   const back = (li) => $(".dcard-back", li);
+  const TAU = Math.PI * 2;
+  const mod = (a, n) => ((a % n) + n) % n;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   let order = cards.slice(); // base order: popular first (Shuffle changes it)
-  let list = order.slice();  // the cards in the current filter
-  let cur = 0, drag = null, dragged = false, timers = [];
+  let list = order.slice();  // the cards in the current filter, round the ring
+  let pos = new Map();       // card → its place in list
+  let rot = 0;               // ring position in cards: list[k] is at the front when rot = k
+  let mode = "idle";         // idle | drift | drag | glide | seek
+  let goal = 0, vel = 0;     // seek target, glide speed (cards per second)
+  let open = null;           // the flipped card, popped out in front of the ring
+  let auto = !reduce.matches;
+  let hover = false, focusIn = false, seen = true, quietUntil = 0, drag = null, dragged = false;
+  let intro = 0, gap = 38;   // when the cards were dealt round the ring (0 = no deal), ms between two cards
+  let clock = 0;             // float clock, seconds
+  let G = {};                // geometry, from measure()
+  const S = new Map();       // per card: { v: shown state, w: last values written }
 
   /* ---------- set up ---------- */
   root.classList.add("on");
   $$("[data-js]").forEach((el) => { el.hidden = false; });
-  cards.forEach((li) => {
+  cards.forEach((li, k) => {
     const f = front(li), b = back(li);
     b.hidden = false;
     b.tabIndex = -1;
@@ -39,49 +52,145 @@
     f.setAttribute("aria-label", `${li.dataset.name}, ${li.dataset.docs} documents. Show the document list`);
     f.tabIndex = -1;
     li.setAttribute("aria-hidden", "true");
+    li.setAttribute("aria-roledescription", "card");
+    S.set(li, { k, v: { x: 0, y: 0, s: .3, ry: 0, rz: (Math.random() - .5) * 40, o: 0, b: 1 }, w: {} });
   });
+  const reindex = () => { pos = new Map(list.map((li, i) => [li, i])); };
+  reindex();
 
-  /* ---------- geometry: where a card sits for its distance d from the top card ---------- */
-  const STACK = [ // the top card and the three peeking out behind it
-    { x: 0, y: 0, r: 0, s: 1, dim: 0 },
-    { x: 13, y: 15, r: 3.6, s: .955, dim: .06 },
-    { x: -11, y: 27, r: -3.2, s: .91, dim: .12 },
-    { x: 7, y: 37, r: 5.4, s: .865, dim: .18 },
-  ];
-  const cardW = () => cards[0].offsetWidth || 300;
-  const spread = () => Math.min(1, Math.max(.6, (track.clientWidth / 2 - 40) / 580));
-  const slot = (d) => {
-    if (wide.matches) { // coverflow
-      const a = Math.min(Math.abs(d), 3), sg = Math.sign(d), k = spread();
-      return { x: sg * [0, 262, 448, 580][a] * k, y: [0, 6, 14, 20][a], r: 0, ry: -sg * [0, 34, 42, 48][a], s: [1, .84, .7, .6][a], o: a < 3 ? 1 : 0, z: 50 - a * 5, dim: [0, .22, .4, .55][a] };
+  /* ---------- geometry ---------- */
+  const floor = $(".ring-floor");
+  const measure = () => {
+    const W = track.clientWidth, H = track.clientHeight;
+    const cw = cards[0].offsetWidth || 300, ch = cards[0].offsetHeight || 420;
+    const phone = W < 640;
+    const sF = Math.min(phone ? .74 : .8, (H * .66) / ch, (W * (phone ? .6 : .3)) / cw); // the front card
+    const sB = sF * (phone ? .42 : .42);                                                  // the card at the back
+    const rx = phone ? W * .8 : Math.min(W * .42, 600); // on phones the ring is wider than the screen: you stand inside it
+    const ry = clamp((H - ((sF + sB) * ch) / 2 - 40) / 2, 30, H * .24);  // how far the back of the ring rises
+    const yc = ((sB - sF) * ch) / 4;  // centres the ring: same margin under the front card as over the back one
+    const sO = Math.min(phone ? 1.08 : 1.04, (W - 16) / cw, (H + 24) / ch);  // the open (flipped) card
+    G = { W, H, cw, ch, sF, sB, rx0: rx, ry, yc, sO };
+    fit();
+  };
+  // A short filter makes a tighter ring. The floor ellipse runs under the bottom edge of every card.
+  const fit = () => {
+    const { sF, sB, ch, cw, ry, yc } = G;
+    const rx = G.rx = G.rx0 * clamp(list.length / 10, .55, 1);
+    const fb = yc + ry + (sF * ch) / 2, bb = yc - ry + (sB * ch) / 2, fw = rx * 2.3, fh = fb - bb + 34;
+    floor.style.setProperty("--fw", `${fw.toFixed(0)}px`);
+    floor.style.setProperty("--fh", `${fh.toFixed(0)}px`);
+    floor.style.setProperty("--fy", `${((fb + bb) / 2).toFixed(0)}px`);
+    floor.style.setProperty("--fk", (fh / fw).toFixed(3));
+    floor.style.setProperty("--sw", `${(sF * cw * 1.05).toFixed(0)}px`);
+  };
+
+  // Where a card sits for angle a round the ring (0 = front, positive = to the right). The angle is warped so the
+  // cards near the front spread out and the ones at the back bunch up: the front card always has room.
+  const WARP = .42;
+  const ringAt = (a, k, t) => {
+    const th = a + WARP * Math.sin(a);
+    const c = Math.cos(th), depth = (1 + c) / 2; // 1 at the front, 0 at the back
+    const s = G.sB + (G.sF - G.sB) * depth ** 1.3;
+    return {
+      x: G.rx * Math.sin(th),
+      y: G.yc + G.ry * c + (t ? Math.sin(t * 1.15 + k * 2.39) * 8 * s : 0), // float: each card bobs on its own beat
+      s,
+      ry: 36 * Math.sin(2 * th), // turns outwards round the sides, never edge-on
+      rz: t ? Math.sin(t * .8 + k * 1.7) * 1.8 : 0,
+      o: 1,
+      b: .3 + .7 * depth ** 1.8, // the far side of the ring is in shadow
+      z: Math.round(500 + 400 * c),
+    };
+  };
+  const OUT = () => ({ x: 0, y: G.yc + G.ry * 1.25, s: .2, ry: 0, rz: 0, o: 0, b: 1, z: 1 });
+  const POP = () => ({ x: 0, y: 0, s: G.sO, ry: 0, rz: 0, o: 1, b: 1, z: 2000 });
+  const PROPS = ["x", "y", "s", "ry", "rz", "o", "b"];
+  const EPS = { x: .3, y: .3, s: .002, ry: .1, rz: .05, o: .01, b: .01 };
+
+  /* ---------- drawing ---------- */
+  const write = (li, v, z) => {
+    const w = S.get(li).w;
+    const tf = `translate3d(${v.x.toFixed(1)}px,${v.y.toFixed(1)}px,0) rotateY(${v.ry.toFixed(1)}deg) rotate(${v.rz.toFixed(2)}deg) scale(${v.s.toFixed(3)})`;
+    if (tf !== w.tf) { li.style.transform = tf; w.tf = tf; }
+    const o = v.o.toFixed(2);
+    if (o !== w.o) { li.style.opacity = o; w.o = o; }
+    const b = Math.min(1, Math.round(v.b * 20) / 20).toFixed(2); // steps, so the shade changes rarely
+    if (b !== w.b) { li.style.filter = b === "1.00" ? "" : `brightness(${b})`; w.b = b; }
+    if (z !== w.z) { li.style.zIndex = String(z); w.z = z; }
+    const hid = v.o < .02;
+    if (hid !== w.hid) { li.classList.toggle("hid", hid); w.hid = hid; }
+  };
+
+  const floating = () => auto && !reduce.matches && seen;
+  const canDrift = (now) => auto && !reduce.matches && seen && !hover && !focusIn && !open && !drag && now > quietUntil && list.length > 1 && !document.hidden;
+  const touch = (ms = 6000) => { quietUntil = performance.now() + ms; };
+
+  let raf = 0, last = 0;
+  const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  function frame(now) {
+    raf = 0;
+    const dt = Math.min(.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    const n = list.length;
+    if (floating()) clock += dt;
+
+    // 1. move the ring
+    if (mode === "glide") {
+      rot += vel * dt;
+      vel *= Math.exp(-dt * 2.4);
+      if (Math.abs(vel) < 1.1) { mode = "seek"; goal = Math.round(rot + vel * .3); }
     }
-    if (d < 0) return { x: -cardW() * 1.25, y: -18, r: -16, ry: 0, s: 1, o: d === -1 ? 1 : 0, z: 60 + d, dim: 0 };
-    const p = STACK[Math.min(d, 3)];
-    return { x: p.x, y: p.y, r: p.r, ry: 0, s: p.s, o: d <= 3 ? 1 : 0, z: 50 - d, dim: p.dim };
-  };
-  const unit = () => (wide.matches ? 262 * spread() : cardW() * 1.25); // px of drag that moves one card
-  const dist = (i) => { const n = list.length; let d = (((i - cur) % n) + n) % n; if (d > n / 2) d -= n; return d; };
-  const mix = (A, B, t) => { const o = {}; for (const k in A) o[k] = A[k] + (B[k] - A[k]) * t; return o; };
-  const put = (li, v, z) => {
-    li.style.transform = `translate3d(${v.x.toFixed(1)}px,${v.y.toFixed(1)}px,0) rotateY(${v.ry.toFixed(2)}deg) rotate(${v.r.toFixed(2)}deg) scale(${v.s.toFixed(3)})`;
-    li.style.opacity = v.o.toFixed(3);
-    li.style.zIndex = String(z);
-    li.style.setProperty("--dim", v.dim.toFixed(3));
-    li.classList.toggle("hid", v.o < .02);
-  };
+    if (mode === "seek") {
+      const d = goal - rot;
+      rot += reduce.matches ? d : d * (1 - Math.exp(-dt * 6.5));
+      if (Math.abs(goal - rot) < .002) { rot = goal; mode = "idle"; }
+    }
+    if (mode === "idle" && canDrift(now)) mode = "drift";
+    if (mode === "drift") {
+      if (!canDrift(now)) { mode = "seek"; goal = Math.round(rot); } // stop on the nearest card
+      else rot += .57 * (.25 + .75 * Math.sin(Math.PI * mod(rot, 1)) ** 2) * dt; // lingers on each card: ~3.5 s a card
+    }
 
-  // Lay the cards out; p is the drag offset in cards (-1 = dragged one card to the left).
-  const place = (p = 0) => {
-    list.forEach((li, i) => {
-      const d = dist(i), e = d + p, a = Math.floor(e);
-      put(li, mix(slot(a), slot(a + 1), e - a), slot(Math.round(e)).z);
-      setTop(li, d === 0);
-    });
-  };
+    // 2. ease every card towards its place
+    const t = floating() ? clock : 0;
+    const dealing = intro && now - intro < 2600;
+    let busy = mode !== "idle" || (t && seen) || dealing;
+    for (const li of cards) {
+      const st = S.get(li), i = pos.get(li);
+      let tg;
+      if (i === undefined) tg = OUT();
+      else if (li === open) tg = POP();
+      else {
+        tg = ringAt((TAU * (i - rot)) / n, st.k, t);
+        if (open) { tg.b *= .5; tg.s *= .94; }
+      }
+      const wait = dealing && i !== undefined && now - intro < i * gap; // dealt round the ring one by one
+      const k = reduce.matches ? 1 : 1 - Math.exp(-dt * (mode === "drag" ? 24 : dealing ? 4.4 : 9));
+      const v = st.v;
+      if (!wait) for (const p of PROPS) {
+        const d = tg[p] - v[p];
+        if (Math.abs(d) > EPS[p]) { v[p] += d * k; busy = true; } else v[p] = tg[p];
+      }
+      write(li, v, tg.z);
+    }
+    setFront();
+    if (busy && seen) raf = requestAnimationFrame(frame);
+  }
 
+  /* ---------- the front card ---------- */
+  let top = null;
+  const frontIndex = () => mod(Math.round(mode === "seek" ? goal : rot), list.length);
+  const setFront = () => {
+    const li = list[frontIndex()];
+    if (li === top) return;
+    const was = top;
+    top = li;
+    if (was) setTop(was, false);
+    setTop(li, true);
+    update();
+  };
   const setTop = (li, on) => {
-    if (li.classList.contains("top") === on && li.dataset.init) return;
-    li.dataset.init = "1";
     li.classList.toggle("top", on);
     on ? li.removeAttribute("aria-hidden") : li.setAttribute("aria-hidden", "true");
     const fl = on && li.classList.contains("flip");
@@ -90,113 +199,113 @@
   };
 
   /* ---------- counter ---------- */
-  const nEl = $("[data-n]"), tEl = $("[data-t]"), nameEl = $("[data-now]"), bar = $(".deck-progress i");
+  const nEl = $("[data-n]"), tEl = $("[data-t]"), nameEl = $("[data-now]"), bar = $(".deck-progress i"), count = $(".deck-count");
   const update = () => {
-    nEl.textContent = String(cur + 1);
+    const i = frontIndex();
+    count.setAttribute("aria-live", mode === "drift" ? "off" : "polite"); // the slow spin is not announced
+    nEl.textContent = String(i + 1);
     tEl.textContent = String(list.length);
-    nameEl.textContent = ": " + list[cur].dataset.name;
-    bar.style.transform = `scaleX(${((cur + 1) / list.length).toFixed(4)})`;
+    nameEl.textContent = ": " + list[i].dataset.name;
+    bar.style.transform = `scaleX(${((i + 1) / list.length).toFixed(4)})`;
   };
 
-  /* ---------- flip ---------- */
+  /* ---------- flip: the card pops out in front of the ring ---------- */
   // focus: "key" moves focus onto the face that is now showing; otherwise focus is only rescued if it would be lost.
   const flip = (li, on, focus) => {
     if (!li) return;
     on = on === undefined ? !li.classList.contains("flip") : on;
     if (on === li.classList.contains("flip")) return;
+    if (on && open && open !== li) flip(open, false);
     const f = front(li), b = back(li), had = li.contains(document.activeElement);
     li.classList.toggle("flip", on);
     f.setAttribute("aria-expanded", String(on));
     if (on) {
+      open = li;
       b.inert = false;
       if (focus === "key") ($(".btn-wa", b) || b).focus({ preventScroll: true });
       else if (had) b.focus({ preventScroll: true });
       f.tabIndex = -1;
       f.inert = true;
     } else {
+      if (open === li) open = null;
       f.inert = false;
       f.tabIndex = li.classList.contains("top") ? 0 : -1;
       if (focus === "key" || (had && b.contains(document.activeElement))) f.focus({ preventScroll: true });
       b.inert = true;
+      touch(4000);
     }
+    root.classList.toggle("is-open", !!open);
+    document.body.classList.toggle("deck-open", !!open);
+    kick();
   };
 
-  /* ---------- move ---------- */
-  const go = (to, focusCard) => {
-    const top = list[cur];
-    const had = focusCard || (top && top.contains(document.activeElement));
-    if (top) flip(top, false);
-    cur = ((to % list.length) + list.length) % list.length;
-    place(0);
-    update();
-    if (had) front(list[cur]).focus({ preventScroll: true });
+  /* ---------- spin ---------- */
+  const seek = (to) => { mode = "seek"; goal = to; touch(); kick(); };
+  const seekCard = (i) => { // the short way round
+    const n = list.length;
+    let d = mod(i - rot, n);
+    if (d > n / 2) d -= n;
+    seek(Math.round(rot + d));
+  };
+  const step = (by, focusCard) => {
+    const had = focusCard || root.contains(document.activeElement) && document.activeElement.closest(".dcard");
+    if (open) flip(open, false);
+    seek(Math.round(mode === "seek" ? goal : rot) + by);
+    setFront();
+    if (had) front(top).focus({ preventScroll: true });
   };
 
-  /* ---------- deal: cards fly in from a pile ---------- */
-  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
-  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  const shows = (d) => (wide.matches ? Math.abs(d) <= 2 : d >= 0 && d <= 3);
-  const toPile = (animate) => {
-    if (!animate) root.classList.add("drag");
-    const y = track.clientHeight * .3;
-    list.forEach((li, i) => {
-      const d = dist(i);
-      // cards that will be dealt wait in the pile; the rest wait, invisible, where they will end up
-      if (shows(d)) put(li, { x: (Math.random() - .5) * 24, y: y + Math.random() * 10, r: (Math.random() - .5) * 34, ry: 0, s: .56, o: 1, dim: 0 }, 40 - Math.abs(d));
-      else put(li, { ...slot(d), o: 0 }, slot(d).z);
-      setTop(li, d === 0);
+  /* ---------- deal: the cards fly out of a pile into the ring ---------- */
+  const deal = () => {
+    if (reduce.matches) return;
+    intro = performance.now();
+    gap = 38;
+    cards.forEach((li) => {
+      const v = S.get(li).v;
+      Object.assign(v, { x: (Math.random() - .5) * 30, y: G.yc + G.ry * .55, s: .26, ry: 0, rz: (Math.random() - .5) * 40, o: 0, b: 1 });
     });
-    if (!animate) { void track.offsetWidth; root.classList.remove("drag"); }
-  };
-  const dealOut = () => {
-    root.classList.add("dealing");
-    const steps = list.map((li, i) => ({ li, d: dist(i) })).filter((x) => shows(x.d))
-      .sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || b.d - a.d); // farthest first, the top card lands last
-    steps.forEach((x, k) => { x.li.style.transitionDelay = `${k * 110}ms`; });
-    place(0);
-    later(() => { list.forEach((li) => { li.style.transitionDelay = ""; }); root.classList.remove("dealing"); }, steps.length * 110 + 900);
-    return steps.length * 110 + 700; // ms until the last card has landed
-  };
-  const deal = (gather) => {
-    clearTimers();
-    if (reduce.matches) { place(0); return; }
-    if (gather) { toPile(true); later(dealOut, 380); } else { toPile(false); dealOut(); }
+    kick();
   };
 
   /* ---------- filter + shuffle ---------- */
   const chips = $$("[data-f]");
+  const regroup = (next) => {
+    if (open) flip(open, false);
+    list = next;
+    reindex();
+    fit();
+    cards.forEach((li) => {
+      const inList = pos.has(li);
+      li.inert = !inList;
+      if (!inList) setTop(li, false);
+      else if (S.get(li).v.o < .02) Object.assign(S.get(li).v, OUT(), { o: 0 }); // newcomers grow out of the middle
+    });
+    if (top) setTop(top, false);
+    rot = 0; goal = 0; mode = "idle"; top = null;
+    touch(3500);
+    setFront();
+    intro = reduce.matches ? 0 : performance.now();
+    gap = 16;
+    kick();
+  };
   const filter = (f) => {
     chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.f === f)));
-    flip(list[cur], false);
-    const next = order.filter((li) => f === "all" || (f === "popular" ? li.dataset.pop === "1" : li.dataset.c === f));
-    cards.forEach((li) => {
-      const inList = next.includes(li);
-      li.inert = !inList;
-      if (!inList && list.includes(li)) put(li, { x: 0, y: track.clientHeight * .3, r: 0, ry: 0, s: .5, o: 0, dim: 0 }, 1);
-      if (!inList) setTop(li, false);
-    });
-    list = next;
-    cur = 0;
-    update();
-    deal(true);
+    regroup(order.filter((li) => f === "all" || (f === "popular" ? li.dataset.pop === "1" : li.dataset.c === f)));
   };
   const shuffle = () => {
-    flip(list[cur], false);
     const a = list.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     order = [...a, ...order.filter((li) => !a.includes(li))];
-    list = a;
-    cur = 0;
-    update();
-    deal(true);
+    regroup(a);
   };
 
-  /* ---------- pointer: drag / swipe ---------- */
+  /* ---------- pointer: drag / swipe to spin ---------- */
+  const unit = () => clamp((G.rx * TAU * (1 + WARP)) / list.length, 60, 230); // px of drag that moves the front card one place
   track.addEventListener("dragstart", (e) => e.preventDefault());
   track.addEventListener("pointerdown", (e) => {
     if (!e.isPrimary || e.button !== 0 || e.target.closest(".dcard-back a, .dcard-back button")) return;
-    stopHint();
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, v: 0, pt: e.timeStamp, on: false, raf: 0 };
+    if (open && e.target.closest(".dcard") === open) return; // reading the open card
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, r0: rot, v: 0, pt: e.timeStamp, on: false };
   });
   track.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -205,104 +314,125 @@
       if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // a vertical scroll
       if (Math.abs(dx) < 8) return;
       drag.on = true;
+      drag.x = e.clientX; drag.r0 = rot; // no jump when the drag takes over
       try { track.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-      clearTimers();
-      root.classList.remove("dealing");
-      list.forEach((li) => { li.style.transitionDelay = ""; });
+      if (open) flip(open, false);
+      intro = 0;
+      mode = "drag";
       root.classList.add("drag");
+      hideHint();
+      kick();
+      return;
     }
-    const dt = Math.max(1, e.timeStamp - drag.pt);
-    drag.v = drag.v * .4 + ((dx - drag.dx) / dt) * .6;
+    const u = unit(), dt = Math.max(1, e.timeStamp - drag.pt);
+    drag.v = drag.v * .35 + ((-(dx - drag.dx) / u) / (dt / 1000)) * .65; // cards per second
     drag.dx = dx;
     drag.pt = e.timeStamp;
-    if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) { drag.raf = 0; place(drag.dx / unit()); } });
+    rot = drag.r0 - dx / u;
+    kick();
   });
   const end = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
     drag = null;
     if (!d.on) return;
-    cancelAnimationFrame(d.raf);
     root.classList.remove("drag");
     dragged = true;
     setTimeout(() => { dragged = false; }, 0);
-    const u = unit(), fling = Math.abs(d.v) > .45 ? -Math.sign(d.v) : 0;
-    let step = wide.matches ? -Math.round(d.dx / u) : d.dx < -u * .2 ? 1 : d.dx > u * .2 ? -1 : 0;
-    if (!step) step = fling;
-    step ? go(cur + step) : place(0);
+    touch();
+    if (e.timeStamp - d.pt > 90) d.v = 0; // held still before letting go: no fling
+    vel = clamp(d.v, -14, 14);
+    if (Math.abs(vel) > 1.1) mode = "glide";
+    else { mode = "seek"; goal = Math.round(rot); }
+    kick();
   };
   track.addEventListener("pointerup", end);
   track.addEventListener("pointercancel", end);
 
-  /* ---------- click: flip the top card, bring a side card forward ---------- */
+  /* ---------- hover and focus hold the ring still ---------- */
+  track.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hover = true; kick(); } });
+  track.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { hover = false; touch(1200); kick(); } });
+  // keyboard focus holds the ring still; a mouse click or a tap only pauses it for a while (touch())
+  root.addEventListener("focusin", (e) => { focusIn = e.target.matches(":focus-visible"); kick(); });
+  root.addEventListener("focusout", (e) => { if (!root.contains(e.relatedTarget)) { focusIn = false; touch(2000); kick(); } });
+
+  /* ---------- click: bring a card to the front, flip the front card ---------- */
   track.addEventListener("click", (e) => {
     const li = e.target.closest(".dcard");
-    if (!li || !list.includes(li)) return;
+    if (!li) { if (open && !dragged) flip(open, false); return; } // a tap on the empty stage closes the open card
+    if (!pos.has(li)) return;
     if (e.target.closest("[data-flip]")) { flip(li, false, e.detail === 0 ? "key" : ""); return; }
     if (e.target.closest(".dcard-back")) return; // WhatsApp and checklist links work as normal links
     if (e.ctrlKey || e.metaKey || e.shiftKey) return; // open the service page in a new tab
     e.preventDefault();
     if (dragged) return;
-    if (li !== list[cur]) { go(list.indexOf(li)); return; }
-    flip(li, true, e.detail === 0 ? "key" : "");
+    hideHint();
+    if (li === open) return;
+    if (open) { flip(open, false); seekCard(pos.get(li)); return; }
+    if (li === top) { seek(Math.round(mode === "seek" ? goal : rot)); flip(li, true, e.detail === 0 ? "key" : ""); return; }
+    seekCard(pos.get(li));
+    setFront();
   });
 
   /* ---------- keyboard ---------- */
   root.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest(".deck-chips")) return; // let the chips keep their own keys
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
-      go(cur + (e.key === "ArrowRight" ? 1 : -1), !!e.target.closest(".dcard"));
-    } else if (e.key === "Escape" && list[cur].classList.contains("flip")) {
+      step(e.key === "ArrowRight" ? 1 : -1, !!e.target.closest(".dcard"));
+    } else if (e.key === "Escape" && open) {
       e.preventDefault();
-      flip(list[cur], false, "key");
+      flip(open, false, "key");
     } else if (e.key === " " && e.target.classList.contains("dcard-front")) {
       e.preventDefault();
-      flip(list[cur], true, "key");
+      flip(top, true, "key");
     }
   });
 
   /* ---------- buttons ---------- */
-  $(".deck-prev").addEventListener("click", () => { stopHint(); go(cur - 1); });
-  $(".deck-next").addEventListener("click", () => { stopHint(); go(cur + 1); });
-  $("[data-flipcur]").addEventListener("click", () => flip(list[cur]));
+  $(".deck-prev").addEventListener("click", () => { hideHint(); step(-1); });
+  $(".deck-next").addEventListener("click", () => { hideHint(); step(1); });
+  $("[data-flipcur]").addEventListener("click", () => { if (open) flip(open, false); else { seek(Math.round(rot)); flip(top, true); } });
   $("[data-shuffle]").addEventListener("click", shuffle);
   chips.forEach((c) => c.addEventListener("click", () => filter(c.dataset.f)));
-
-  /* ---------- one-time swipe hint (touch screens) ---------- */
-  let hintT = 0;
-  const stopHint = () => {
-    clearTimeout(hintT);
-    root.classList.remove("hinting");
-    cards.forEach((li) => li.classList.remove("nudge"));
+  const spinBtn = $("[data-spin]"), spinTxt = $("span", spinBtn);
+  const setAuto = (on) => {
+    auto = on;
+    root.classList.toggle("still", !on);
+    spinTxt.textContent = on ? "Pause" : "Play";
+    spinBtn.setAttribute("aria-label", on ? "Pause the moving cards" : "Play: let the cards float and spin");
+    if (on) touch(400);
+    kick();
   };
-  const hint = (wait) => {
-    if (!coarse.matches || reduce.matches || store.get("tje-deck-hint")) return;
+  spinBtn.addEventListener("click", () => setAuto(!auto));
+  setAuto(auto);
+
+  /* ---------- one-time "drag to spin" hint ---------- */
+  let hintT = 0;
+  const hideHint = () => { clearTimeout(hintT); root.classList.remove("hinting"); };
+  const hint = () => {
+    if (reduce.matches || store.get("tje-ring-hint")) return;
     hintT = setTimeout(() => {
-      store.set("tje-deck-hint", "1");
+      store.set("tje-ring-hint", "1");
       root.classList.add("hinting");
-      list[cur].classList.add("nudge");
-      hintT = setTimeout(stopHint, 3600);
-    }, wait + 300);
+      hintT = setTimeout(hideHint, 4200);
+    }, 2400);
   };
 
   /* ---------- go ---------- */
   let rz = 0;
-  window.addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (!drag) place(0); }); }, { passive: true });
-  wide.addEventListener("change", () => place(0));
-  update();
-  if ("IntersectionObserver" in window) { // phones: move the floating buttons off the cards (CSS does the rest)
-    new IntersectionObserver(([en]) => document.body.classList.toggle("deck-focus", en.intersectionRatio >= .55), { threshold: [0, .55] }).observe(track);
+  window.addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { measure(); kick(); }); }, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
+  reduce.addEventListener("change", () => setAuto(!reduce.matches));
+  measure();
+  setFront();
+  if ("IntersectionObserver" in window) { // no frames while the ring is off screen
+    new IntersectionObserver(([en]) => { seen = en.isIntersecting; if (seen) kick(); }, { threshold: 0 }).observe(track);
   }
-  if (!reduce.matches && "IntersectionObserver" in window) {
-    toPile(false); // a small pile waits until the section scrolls into view
-    const io = new IntersectionObserver(([en]) => {
-      if (!en.isIntersecting) return;
-      io.disconnect();
-      hint(dealOut());
-    }, { threshold: .35 });
-    io.observe(track);
-  } else {
-    place(0);
-  }
+  deal();
+  cancelAnimationFrame(raf); raf = 0;
+  last = performance.now();
+  frame(last); // first positions right away, before the first paint
+  hint();
 })();
