@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concept 1 · Aurora Glass | Matoshree Enterprises home page</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060914">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="aurora.css">
+<script src="data.js" defer></script>
+<script src="arc.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#svc-panel">Skip to the service card</a>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="Matoshree Enterprises, home">
+    <span class="mono" aria-hidden="true">M</span>
+    <span class="brand-t"><b>Matoshree Enterprises</b><small lang="mr">मातोश्री एंटरप्रायझेस</small></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#services">Services</a><a href="#how">How it works</a><a href="#about">About</a><a href="#contact">Contact</a>
+  </nav>
+  <a class="call" href="#" data-tel><i data-icon="phone"></i><span>Call us</span></a>
+</header>
+
+<main class="hero" data-arc-root data-anim="glass">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <div class="copy">
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Documents &amp; e-Seva centre</p>
+    <h1>Government paperwork, <span class="grad">minus the running around.</span></h1>
+    <p class="lede">Certificates, licences, property papers, PAN, passport and more. We check every document before it is filed and keep you posted on WhatsApp.</p>
+    <div class="ctas">
+      <a class="btn btn-wa" href="#" data-wa target="_blank" rel="noopener"><i data-icon="whatsapp"></i>WhatsApp us</a>
+      <a class="btn btn-ghost" href="#" data-tel><i data-icon="phone"></i>Call <span data-phone></span></a>
+    </div>
+    <ul class="trust">
+      <li><b data-n-services>29</b> services</li>
+      <li lang="mr">मराठी · हिंदी · English</li>
+      <li>Checked before filing</li>
+    </ul>
+  </div>
+
+  <div class="arc" data-arc>
+    <div class="ring r-core" aria-hidden="true"></div>
+    <div class="ring r-inner" aria-hidden="true"></div>
+    <div class="ring r-thin" aria-hidden="true"></div>
+    <div class="ring r-ticks spin" aria-hidden="true"></div>
+    <div class="ring r-seg spin" aria-hidden="true"></div>
+    <span class="apex" aria-hidden="true"><i></i></span>
+  </div>
+
+  <section class="stage" aria-label="Selected service">
+    <div class="card-slot" data-card-slot id="svc-panel" role="tabpanel" tabindex="-1"></div>
+    <div class="bar">
+      <button class="nb" type="button" data-step="-1" aria-label="Previous service"><i class="v" data-icon="up"></i><i class="h" data-icon="left"></i></button>
+      <p class="meter"><b data-count>01</b><span>/ <span data-n-services>29</span></span><em data-cat-now></em></p>
+      <button class="nb" type="button" data-step="1" aria-label="Next service"><i class="v" data-icon="down"></i><i class="h" data-icon="right"></i></button>
+      <button class="nb play" type="button" data-play aria-label="Pause the wheel"></button>
+    </div>
+    <p class="hint" aria-hidden="true"><span class="h-mouse">Scroll or drag the wheel</span><span class="h-touch">Swipe the dial or the card</span></p>
+  </section>
+
+  <p class="sr" aria-live="polite" data-live></p>
+</main>
+
+<nav class="review" aria-label="Design concepts"><a href="index.html">All</a><a href="1-aurora.html" aria-current="page">1</a><a href="2-heritage.html">2</a><a href="3-sunrise.html">3</a><a href="4-folio.html">4</a></nav>
+
+<template data-card>
+  <article class="card">
+    <div class="c-top">
+      <span class="c-ico" data-f="icon"></span>
+      <span class="c-cat" data-f="cat"></span>
+      <span class="c-no"><b data-f="no"></b> / <span data-f="total"></span></span>
+    </div>
+    <h2 class="c-name" data-f="name"></h2>
+    <p class="c-mr" lang="mr" data-f="mr"></p>
+    <p class="c-sum" data-f="summary"></p>
+    <div class="c-docs">
+      <p class="c-label"><span>Bring these</span><span data-f="docCount"></span></p>
+      <ul class="c-chips" data-f="docs" data-n="3"></ul>
+      <p class="c-more" data-f="more"></p>
+    </div>
+    <div class="c-acts">
+      <a class="btn btn-wa" href="#" data-f="wa" target="_blank" rel="noopener"><i data-icon="whatsapp"></i>Apply on WhatsApp<span class="sr" data-f="sr"></span></a>
+      <a class="btn btn-ghost" href="#" data-f="link">Details<span class="sr" data-f="sr"></span></a>
+    </div>
+  </article>
+</template>
+</body>
+</html>

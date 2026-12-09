@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concept 4 · Folio Index | Matoshree Enterprises home page</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f1ec">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="folio.css">
+<script src="data.js" defer></script>
+<script src="arc.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#svc-panel">Skip to the service card</a>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="Matoshree Enterprises, home">
+    <span class="mono" aria-hidden="true"><span>M</span></span>
+    <span class="brand-t"><b>Matoshree Enterprises</b><small>Documents &amp; e-Seva</small></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#services">Services</a><a href="#how">How it works</a><a href="#about">About</a><a href="#contact">Contact</a>
+  </nav>
+  <a class="call" href="#" data-tel><i data-icon="phone"></i><span data-phone></span></a>
+</header>
+
+<main class="hero" data-arc-root data-anim="rolodex" data-interval="3800">
+  <div class="copy">
+    <p class="eyebrow"><span class="pip" aria-hidden="true"></span><b data-n-services>29</b> services · one desk</p>
+    <h1>Pick a service. We’ll handle the <span class="hl">paperwork.</span></h1>
+    <ol class="steps">
+      <li><b>1</b><span>Turn the wheel to your service</span></li>
+      <li><b>2</b><span>See exactly what to bring</span></li>
+      <li><b>3</b><span>Send it on WhatsApp, or walk in</span></li>
+    </ol>
+    <div class="ctas">
+      <a class="btn btn-blue" href="#" data-wa target="_blank" rel="noopener"><i data-icon="whatsapp"></i>WhatsApp us</a>
+      <a class="btn btn-line" href="#" data-tel><i data-icon="phone"></i>Call us</a>
+    </div>
+  </div>
+
+  <div class="arc" data-arc>
+    <div class="ring r-face" aria-hidden="true"></div>
+    <div class="ring r-hub" aria-hidden="true"></div>
+    <div class="ring r-bezel spin" aria-hidden="true"></div>
+    <div class="ring r-seg spin" aria-hidden="true"></div>
+    <div class="ring r-ink" aria-hidden="true"></div>
+    <span class="apex" aria-hidden="true"><i></i></span>
+  </div>
+
+  <section class="stage" aria-label="Selected service">
+    <div class="chips" role="group" aria-label="Jump to a category">
+      <button type="button" data-jump="cert">Certificates <span data-n></span></button>
+      <button type="button" data-jump="biz">Business <span data-n></span></button>
+      <button type="button" data-jump="legal">Property <span data-n></span></button>
+      <button type="button" data-jump="id">ID &amp; RTO <span data-n></span></button>
+      <button type="button" data-jump="other">Insurance <span data-n></span></button>
+    </div>
+    <div class="card-slot" data-card-slot id="svc-panel" role="tabpanel" tabindex="-1"></div>
+    <div class="bar">
+      <button class="nb" type="button" data-step="-1" aria-label="Previous service"><i class="v" data-icon="up"></i><i class="h" data-icon="left"></i></button>
+      <button class="nb" type="button" data-step="1" aria-label="Next service"><i class="v" data-icon="down"></i><i class="h" data-icon="right"></i></button>
+      <div class="progress" aria-hidden="true"><i></i></div>
+      <p class="meter"><b data-count>01</b>/<span data-n-services>29</span></p>
+      <button class="nb play" type="button" data-play aria-label="Pause the wheel"></button>
+    </div>
+  </section>
+
+  <p class="sr" aria-live="polite" data-live></p>
+</main>
+
+<nav class="review" aria-label="Design concepts"><a href="index.html">All</a><a href="1-aurora.html">1</a><a href="2-heritage.html">2</a><a href="3-sunrise.html">3</a><a href="4-folio.html" aria-current="page">4</a></nav>
+
+<template data-card>
+  <article class="fold">
+    <span class="fold-tab"><span data-f="icon"></span><span data-f="cat"></span></span>
+    <span class="fold-sheet" aria-hidden="true"></span>
+    <div class="fold-body">
+      <div class="fold-top">
+        <span class="fold-no">No. <b data-f="no"></b><span>/<span data-f="total"></span></span></span>
+        <span class="pop">Popular</span>
+      </div>
+      <h2 class="fold-name" data-f="name"></h2>
+      <p class="fold-mr" lang="mr" data-f="mr"></p>
+      <p class="fold-sum" data-f="summary"></p>
+      <div class="fold-list">
+        <p class="fold-label"><span>Checklist</span><span data-f="docCount"></span></p>
+        <ul data-f="docs" data-n="4" data-check></ul>
+        <p class="fold-more" data-f="more"></p>
+      </div>
+      <dl class="fold-meta">
+        <div><dt>Fee</dt><dd data-f="fee"></dd></div>
+        <div><dt>Time</dt><dd data-f="time"></dd></div>
+        <div><dt>Apply</dt><dd>Walk in or WhatsApp</dd></div>
+      </dl>
+      <div class="fold-acts">
+        <a class="btn btn-blue" href="#" data-f="wa" target="_blank" rel="noopener"><i data-icon="whatsapp"></i>Start on WhatsApp<span class="sr" data-f="sr"></span></a>
+        <a class="btn btn-line" href="#" data-f="link">Checklist<span class="sr" data-f="sr"></span></a>
+      </div>
+    </div>
+  </article>
+</template>
+</body>
+</html>
