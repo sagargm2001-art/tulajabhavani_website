@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heritage 4 · Bahi, the ledger book | Matoshree Enterprises home page</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3e9d4">
+<link rel="stylesheet" href="../home-arc/base.css">
+<link rel="stylesheet" href="seva.css">
+<link rel="stylesheet" href="bahi.css">
+<script src="../home-arc/data.js" defer></script>
+<script src="seva.js" defer></script>
+<script src="bahi.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#svc-panel">Skip to the service certificate</a>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="Matoshree Enterprises, home">
+    <span class="crest" aria-hidden="true"><span>M</span></span>
+    <span class="brand-t"><b>Matoshree Enterprises</b><small lang="mr">मातोश्री एंटरप्रायझेस</small></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#services">Services</a><a href="#how">How it works</a><a href="#about">About us</a><a href="#contact">Contact</a>
+  </nav>
+  <a class="call" href="#" data-tel><i data-icon="phone"></i><span>Call the desk</span></a>
+</header>
+
+<main class="hero" data-seva data-picker="bahi" data-interval="4400">
+  <div class="paper" aria-hidden="true"></div>
+
+  <div class="copy">
+    <p class="eyebrow"><span aria-hidden="true">॥</span> Documents &amp; e-Seva centre <span aria-hidden="true">॥</span></p>
+    <h1>Your papers, <em>handled with care.</em></h1>
+    <p class="h1-mr" lang="mr">तुमची कागदपत्रे, आमची जबाबदारी.</p>
+    <p class="lede">From caste and income certificates to property registration, PAN and passport: we check every document before it is filed, and keep you posted on WhatsApp.</p>
+    <div class="ctas">
+      <a class="btn btn-ink" href="#" data-wa target="_blank" rel="noopener"><i data-icon="whatsapp"></i>Talk to us on WhatsApp</a>
+      <a class="btn btn-line" href="#" data-tel><i data-icon="phone"></i><span data-phone></span></a>
+    </div>
+    <ul class="trust">
+      <li><i data-icon="check"></i>Checked before filing</li>
+      <li><i data-icon="lang"></i><span lang="mr">मराठी · हिंदी</span> · English</li>
+      <li><i data-icon="list"></i><span><b data-n-services>29</b> services, one desk</span></li>
+    </ul>
+  </div>
+
+  <section class="book-wrap" aria-label="Service register">
+    <div class="book">
+      <div class="page page-l">
+        <header class="pl-head">
+          <p class="pl-title">Seva register <span lang="mr">सेवा नोंदवही</span></p>
+          <p class="pl-cat"><span data-cat-now>Certificates</span></p>
+        </header>
+        <div class="drum" data-picker><span class="d-band" aria-hidden="true"></span></div>
+        <p class="hint" aria-hidden="true"><span class="h-mouse">Roll the names: scroll, drag or click one</span><span class="h-touch">Swipe the names up or down</span></p>
+      </div>
+      <div class="page page-r">
+        <div class="slot" data-cert-slot id="svc-panel" role="tabpanel" tabindex="-1"></div>
+      </div>
+    </div>
+    <div class="bar">
+      <button class="nb" type="button" data-step="-1" aria-label="Previous service"><i data-icon="up"></i></button>
+      <p class="meter"><span>Page</span> <b data-count>01</b> <span>of <span data-n-services>29</span></span></p>
+      <button class="nb" type="button" data-step="1" aria-label="Next service"><i data-icon="down"></i></button>
+      <button class="nb play" type="button" data-play aria-label="Pause the slideshow"></button>
+    </div>
+  </section>
+
+  <p class="sr" aria-live="polite" data-live></p>
+</main>
+
+<nav class="review" aria-label="Heritage layouts"><a href="index.html">All</a><a href="../home-arc/2-heritage.html">0</a><a href="1-suchi.html">1</a><a href="2-toran.html">2</a><a href="3-mala.html">3</a><a href="4-bahi.html" aria-current="page">4</a></nav>
+
+<template data-cert>
+  <article class="cert">
+    <div class="cert-in">
+      <header class="cert-head">
+        <span class="cert-crest" aria-hidden="true">M</span>
+        <p class="cert-org">Matoshree Enterprises</p>
+        <p class="cert-kind">Service No. <b data-f="no"></b> of <span data-f="total"></span></p>
+      </header>
+      <p class="cert-cat"><span data-f="icon"></span><span data-f="cat"></span></p>
+      <h2 class="cert-name" data-f="name"></h2>
+      <p class="cert-mr" lang="mr" data-f="mr"></p>
+      <p class="cert-orn" aria-hidden="true"><span>❖</span></p>
+      <p class="cert-sum" data-f="summary"></p>
+      <div class="cert-docs">
+        <p class="cert-label">Documents to bring <span data-f="docCount"></span></p>
+        <ol data-f="docs" data-n="4"></ol>
+        <p class="cert-more"><span data-f="more"></span> <a class="cert-link" href="#" data-f="link">See the full checklist<span class="sr" data-f="sr"></span> →</a></p>
+      </div>
+      <footer class="cert-foot">
+        <a class="btn btn-ink btn-sm" href="#" data-f="wa" target="_blank" rel="noopener"><i data-icon="whatsapp"></i>Apply on WhatsApp<span class="sr" data-f="sr"></span></a>
+      </footer>
+    </div>
+    <span class="seal" aria-hidden="true"><span>M</span></span>
+  </article>
+</template>
+</body>
+</html>

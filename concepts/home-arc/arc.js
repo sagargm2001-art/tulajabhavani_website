@@ -86,7 +86,8 @@
   const firstOf = Object.fromEntries(runs.map((r) => [r.cat, r.a]));
 
   let mode = "left", W = 0, H = 0, R = 0, cx = 0, cy = 0;
-  let off = 0, tilt = 1, anchor = -1, span = 80, fade = .14, shrink = .04, minS = .6, stiff = 11;
+  let off = 0, tilt = 1, anchor = -1, span = 80, fade = .14, shrink = .04, minS = .6, stiff = 11, focus = 1;
+  const spins = arc.querySelectorAll(".spin"); // decorations that turn with the wheel
   const num = (cs, k, d) => { const v = parseFloat(cs.getPropertyValue(k)); return Number.isFinite(v) ? v : d; };
 
   function measure() {
@@ -110,6 +111,7 @@
     shrink = num(cs, "--arc-shrink", .04);
     minS = num(cs, "--arc-min", .6);
     stiff = num(cs, "--arc-stiff", 11);
+    focus = Math.max(1, num(cs, "--arc-focus", 1)); // the name at the tip is this much bigger than the rest
     root.dataset.mode = mode;
     list.setAttribute("aria-orientation", mode === "left" ? "vertical" : "horizontal");
     const from = mode === "left" ? 90 : 0; // where item 0 sits when the wheel is at rest (conic 0deg = 12 o'clock)
@@ -130,8 +132,10 @@
   let current = -1;
 
   function render() {
-    arc.style.setProperty("--rot", (-pos * STEP).toFixed(3));
-    const r = R + off;
+    // Turning decorations get their transform directly (no inherited custom property), so only they restyle.
+    const rot = `rotate(${(-pos * STEP).toFixed(3)}deg)`;
+    spins.forEach((el) => { el.style.transform = rot; });
+    const r = R + off, base = 1 / focus;
     for (let i = 0; i < N; i++) {
       const b = items[i], d = wrap(i - pos), th = d * STEP, ad = Math.abs(d);
       if (Math.abs(th) > span) { b.classList.add("is-out"); continue; }
@@ -139,7 +143,10 @@
       const a = th * RAD;
       const x = mode === "left" ? cx + r * Math.cos(a) : cx + r * Math.sin(a);
       const y = mode === "left" ? cy + r * Math.sin(a) : cy - r * Math.cos(a);
-      const s = Math.max(minS, 1 - shrink * ad);
+      // Names grow smoothly as they reach the tip (no font-size change, so no relayout and no jump).
+      // They are laid out at full size and only ever scaled down, so the text stays sharp.
+      const near = clamp(1 - ad, 0, 1), f = near * near * (3 - 2 * near);
+      const s = Math.max(minS, 1 - shrink * ad) * (base + (1 - base) * f);
       const edge = clamp((span - Math.abs(th)) / (STEP * 1.6), 0, 1);
       b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(th * tilt).toFixed(2)}deg) scale(${s.toFixed(3)}) translate(${anchor * 100}%,-50%)`;
       b.style.opacity = (Math.max(0, 1 - fade * ad) * edge).toFixed(3);
@@ -207,24 +214,36 @@
       const t = (k) => (v ? `translate(-34px, ${dir * k}px)` : `translate(${dir * k}px, 0)`);
       return {
         in: [{ opacity: 0, transform: `${t(70)} scale(.9)`, filter: "blur(12px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
-        out: [{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: `${t(-60)} scale(1.04)`, filter: "blur(10px)" }],
-        dur: [620, 380],
+        out: [{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: .04, offset: .35 }, { opacity: 0, transform: `${t(-60)} scale(1.04)`, filter: "blur(10px)" }],
+        dur: [620, 380], gap: 240,
       };
     },
-    paper(dir, v) { // the top sheet is pulled off the pile (next) or laid back on it (previous)
-      const away = v ? `translate(18%, ${-58}%) rotate(9deg)` : `translate(-112%, -4%) rotate(-7deg)`;
-      const under = [{ transform: "translateY(10px) scale(.965)", opacity: .7 }, { transform: "none", opacity: 1 }];
+    paper(dir, v) {
+      // Next: the top sheet is lifted off the pile, slowly at first, and only fades once it is well clear;
+      // the next sheet is already underneath and settles up into place. Previous: the same, in reverse.
+      const away = v ? "translate(9%, -32%) rotate(7deg)" : "translate(-72%, -6%) rotate(-6deg)";
+      const under = "translateY(9px) scale(.972)";
       return dir > 0
-        ? { in: under, out: [{ transform: "none", opacity: 1 }, { transform: away, opacity: 0 }], dur: [560, 520], top: "out" }
-        : { in: [{ transform: away, opacity: 0 }, { transform: "none", opacity: 1 }], out: [{ transform: "none", opacity: 1 }, { transform: "translateY(10px) scale(.965)", opacity: 0 }], dur: [560, 520], top: "in" };
+        ? {
+          in: [{ transform: under, opacity: .55 }, { transform: "none", opacity: 1 }],
+          out: [{ transform: "none", opacity: 1 }, { opacity: 1, offset: .55 }, { transform: away, opacity: 0 }],
+          dur: [680, 780], delay: 140, top: "out", gap: 380,
+          inEase: "cubic-bezier(.22,.61,.36,1)", outEase: "cubic-bezier(.6,.04,.3,1)",
+        }
+        : {
+          in: [{ transform: away, opacity: 0 }, { opacity: 1, offset: .4 }, { transform: "none", opacity: 1 }],
+          out: [{ transform: "none", opacity: 1 }, { transform: under, opacity: 0 }],
+          dur: [760, 620], delay: 0, top: "in", gap: 380,
+          inEase: "cubic-bezier(.2,.7,.25,1)", outEase: "cubic-bezier(.4,0,.6,1)",
+        };
     },
     ticket(dir, v) { // a token "prints" out of the wheel with a little bounce
       const from = v ? `translate(-70px, ${dir * 40}px) rotate(${-8 * dir}deg) scale(.86)` : `translate(${dir * 60}px, 70px) rotate(${6 * dir}deg) scale(.86)`;
       const to = v ? `translate(40px, ${-dir * 90}px) rotate(${10 * dir}deg) scale(.9)` : `translate(${-dir * 90}px, -30px) rotate(${-10 * dir}deg) scale(.9)`;
       return {
         in: [{ opacity: 0, transform: from }, { opacity: 1, transform: "translate(0,0) rotate(1.2deg) scale(1.015)", offset: .7 }, { opacity: 1, transform: "none" }],
-        out: [{ opacity: 1, transform: "none" }, { opacity: 0, transform: to }],
-        dur: [640, 360],
+        out: [{ opacity: 1, transform: "none" }, { opacity: .04, offset: .35 }, { opacity: 0, transform: to }],
+        dur: [640, 360], gap: 260,
       };
     },
     rolodex(dir, v) { // cards flip over the wheel's axis, like a rotary card index
@@ -232,8 +251,8 @@
       const sh = (k) => (v ? `translateY(${k}px)` : `translateX(${k}px)`);
       return {
         in: [{ opacity: 0, transform: `${sh(dir * 60)} ${r(-dir * 72)}` }, { opacity: 1, transform: "none" }],
-        out: [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `${sh(-dir * 60)} ${r(dir * 72)}` }],
-        dur: [600, 420],
+        out: [{ opacity: 1, transform: "none" }, { opacity: .04, offset: .35 }, { opacity: 0, transform: `${sh(-dir * 60)} ${r(dir * 72)}` }],
+        dur: [600, 420], gap: 260,
       };
     },
   };
@@ -259,10 +278,22 @@
     const a = ANIM[animName](dir, mode === "left");
     prev.style.zIndex = a.top === "out" ? 3 : 1;
     next.style.zIndex = a.top === "in" ? 3 : 2;
-    // The old card is mostly faded by half-way and the new one starts a beat later, so text never sits on text.
-    const out = [a.out[0], { offset: .35, opacity: .04 }, a.out[1]];
-    next.animate(a.in, { duration: a.dur[0], delay: 70, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards" });
-    prev.animate(out, { duration: a.dur[1], easing: "cubic-bezier(.45,0,.6,.4)", fill: "forwards" }).onfinish = () => prev.remove();
+    next.animate(a.in, { duration: a.dur[0], delay: a.delay ?? 70, easing: a.inEase || "cubic-bezier(.2,.75,.25,1)", fill: "backwards" });
+    prev.animate(a.out, { duration: a.dur[1], easing: a.outEase || "cubic-bezier(.45,0,.6,.4)", fill: "forwards" }).onfinish = () => prev.remove();
+    return a.gap || 260;
+  }
+
+  // Fast spins pass many services in a row. Swaps are spaced out and the in-between ones skipped,
+  // so the card never stutters through a stack of half-finished animations; it lands on the latest one.
+  let shown = -1, busyUntil = 0, swapT = 0;
+  function requestCard() {
+    clearTimeout(swapT);
+    const wait = busyUntil - performance.now();
+    if (wait > 0) { swapT = setTimeout(requestCard, wait); return; }
+    if (current === shown) return;
+    const gap = showCard(current, Math.sign(wrap(current - shown)) || 1) || 0;
+    shown = current;
+    busyUntil = performance.now() + (reduce.matches ? 0 : gap);
   }
 
   /* ---------- state ---------- */
@@ -271,7 +302,6 @@
   function settle(announce) {
     const i = mod(Math.round(target));
     if (i === current) return;
-    const dir = current < 0 ? 1 : Math.sign(wrap(i - current)) || 1;
     items[current]?.setAttribute("aria-selected", "false");
     if (items[current]) items[current].tabIndex = -1;
     items[i].setAttribute("aria-selected", "true");
@@ -283,8 +313,9 @@
       c.classList.add("card-now");
       slot.append(c);
       slot.setAttribute("aria-labelledby", items[i].id);
+      shown = i;
       if (!reduce.matches) c.animate(ANIM[animName](1, mode === "left").in, { duration: 900, delay: 150, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards" });
-    } else showCard(i, dir);
+    } else requestCard();
     root.style.setProperty("--progress", ((i + 1) / N).toFixed(4));
     root.dataset.cat = S[i].cat;
     counts.forEach((n) => { n.textContent = pad(i + 1); });

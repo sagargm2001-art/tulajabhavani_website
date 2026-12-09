@@ -44,3 +44,5 @@ The code follows the main site's rules: no innerHTML (Trusted Types safe), no in
 - [ ] **Copy.** Check that "checked before filing", "updates on WhatsApp", the three languages and "walk in" are all true for Matoshree.
 - [ ] **Logo.** The "M" monograms are placeholders until there is a real logo.
 - [ ] Pick one concept, then move it into `build.mjs` as the home hero. Render the wheel names into the HTML at build time so the services are crawlable and work without JavaScript.
+
+Four more layouts of the Heritage look (an all-services index, a temple arch, a garland of certificates and a ledger book) are in `../heritage/`.
