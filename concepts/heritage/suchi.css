@@ -1,0 +1,136 @@
+/* Layout 1 · Suchi: the register's index. Every service is on the first screen, grouped by category;
+   the certificate for the one you point at sits on the pile beside it. */
+.hero {
+  display: grid; align-items: center; column-gap: clamp(28px, 4vw, 72px);
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px); grid-template-areas: "left stage";
+  padding: 100px clamp(20px, 3.4vw, 56px) 36px;
+}
+.s-left { grid-area: left; display: grid; gap: 22px; align-content: center; min-width: 0; }
+.copy { display: grid; gap: 8px; }
+h1 { font-size: clamp(34px, 3.3vw, 52px); }
+h1 em { display: inline; }
+
+/* ---------- the index, set like the contents page of a register ---------- */
+.ledger {
+  position: relative; display: grid; gap: 14px; padding: 20px 26px 16px; border-radius: 3px;
+  background: linear-gradient(rgba(255, 252, 244, .82), rgba(255, 250, 238, .7));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 24px 50px -32px rgba(70, 40, 10, .55), 0 2px 6px rgba(70, 40, 10, .08);
+}
+.ledger::before { /* double gold rule, as on the certificate */
+  content: ""; position: absolute; inset: 7px; pointer-events: none; border: 1px solid rgba(180, 135, 58, .7);
+  box-shadow: inset 0 0 0 2px rgba(255, 251, 241, .9), inset 0 0 0 3px rgba(180, 135, 58, .35);
+}
+.ledger-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.ledger-top h2 { font: 700 13px/1.2 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--maroon2); }
+.ledger-mr { margin-left: 8px; font: 500 15px/1 var(--deva); letter-spacing: 0; text-transform: none; color: var(--gold-ink); }
+.ledger-top .hint { text-align: right; }
+.ledger-key { display: flex; align-items: center; gap: 6px; font: italic 12px/1 var(--serif); color: var(--muted); padding-top: 2px; }
+.ledger-dots { flex: 0 0 48px; height: 2px; background: radial-gradient(circle, rgba(138, 93, 18, .6) .8px, transparent 1.1px) 0 50% / 5px 2px repeat-x; }
+
+.ix { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 22px; align-items: start; }
+.ix-col { display: grid; gap: 12px; min-width: 0; }
+.ix-g { display: grid; min-width: 0; }
+.ix-h {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; margin: 0 0 3px; padding: 0 8px 0 10px;
+  font: 650 10.5px/1.6 var(--sans); letter-spacing: .13em; text-transform: uppercase; color: var(--cc);
+}
+.ix-hname { white-space: nowrap; }
+.ix-h .ico { width: 14px; height: 14px; }
+.ix-hmr { margin-left: auto; font: 500 11.5px/1 var(--deva); letter-spacing: 0; text-transform: none; color: var(--gold-ink); white-space: nowrap; }
+/* Stacking: entry backgrounds, then the marker, then the entry text (so the marker can tint a chip without hiding it). */
+.ix-item > * { position: relative; z-index: 2; }
+.ix-item {
+  position: relative; display: flex; align-items: baseline; gap: 7px; width: 100%; min-width: 0;
+  padding: 3.5px 8px 3.5px 10px; border: 0; border-radius: 3px; background: none; cursor: pointer; text-align: left;
+  font: 500 15px/1.32 var(--serif); color: var(--ink); transition: color .3s ease;
+}
+.ix-item[aria-selected="true"] { transition-delay: .18s; } /* change colour as the marker arrives */
+.ix-no { flex: none; min-width: 1.7em; font: 600 11.5px/1 var(--serif); color: var(--gold-ink); font-variant-numeric: tabular-nums; }
+.ix-name, .ix-short { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-short { display: none; }
+.ix-lead { flex: 1 1 8px; min-width: 8px; height: 2px; align-self: center; margin-top: .35em; background: radial-gradient(circle, rgba(138, 93, 18, .5) .8px, transparent 1.1px) 0 50% / 5px 2px repeat-x; }
+.ix-docs { flex: none; font: italic 13px/1 var(--serif); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ix-item:hover { color: var(--maroon); }
+.ix-item[aria-selected="true"] { color: var(--maroon2); }
+.ix-item[aria-selected="true"] .ix-no, .ix-item[aria-selected="true"] .ix-docs { color: var(--cc); }
+.ix-item:focus-visible { outline: 2px solid var(--maroon); outline-offset: 1px; }
+/* the marker glides to the chosen entry, in that category's colour */
+.ix-mark {
+  position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cc, var(--maroon)) 14%, transparent), color-mix(in srgb, var(--cc, var(--maroon)) 4%, transparent));
+  box-shadow: inset 2.5px 0 0 var(--cc, var(--maroon));
+  transition: transform .55s var(--ease), width .55s var(--ease), height .55s var(--ease), background-color .4s, box-shadow .4s;
+}
+.ix-mark::before { /* a small gold diamond where the marker meets the margin */
+  content: ""; position: absolute; left: -4px; top: 50%; width: 7px; height: 7px; background: var(--gold);
+  transform: translateY(-50%) rotate(45deg); box-shadow: 0 0 0 2px #fffaf0;
+}
+.no-anim .ix-mark { transition: none; }
+
+.ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.trust { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-left: 6px; font-size: 13.5px; }
+
+/* ---------- the certificate ---------- */
+.stage { grid-area: stage; position: relative; z-index: 2; display: grid; gap: 14px; justify-items: center; align-content: center; }
+.pile { width: 100%; }
+.stage .bar .nb { width: 38px; height: 38px; }
+
+/* ---------- medium screens: short names, a smaller certificate ---------- */
+@media (max-width: 1199px) and (min-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(320px, 344px); column-gap: 24px; padding-top: 92px; }
+  :root { --cert-h: 460px; }
+  .eyebrow, .trust { display: none; }
+  h1 { font-size: clamp(30px, 3.4vw, 40px); }
+  .ledger { padding: 18px 18px 14px; }
+  .ix { column-gap: 12px; }
+  .ix-lead, .ix-docs, .ix-no { display: none; }
+  .ix-item { font-size: 14.5px; padding-left: 10px; }
+  .ix-hmr { display: none; }
+  .cert-docs li:nth-child(n + 4) { display: none; }
+  .cert-in { padding: 30px 30px 26px; }
+  .cert-name { font-size: 27px; }
+}
+@media (max-width: 1199px) and (min-width: 860px) and (max-height: 700px) { .ledger-key, .ledger-top .hint { display: none; } }
+
+/* ---------- phones: the certificate stays on top while every service is listed below it ---------- */
+@media (max-width: 859px) {
+  .hero { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 74px 0 28px; overflow: clip; } /* clip, not hidden: hidden would stop the certificate sticking */
+  .s-left { display: contents; }
+  .copy { order: 1; padding: 0 20px; gap: 2px; }
+  .eyebrow, .trust { display: none; }
+  .h1-mr { font-size: 15.5px; }
+  .stage {
+    order: 2; position: sticky; top: 0; z-index: 5; gap: 6px; padding: 10px 18px 8px;
+    background: var(--paper); box-shadow: 0 12px 12px -4px var(--paper); /* solid behind it, soft edge below */
+  }
+  .pile { max-width: 380px; }
+  .cert { height: clamp(272px, 40svh, 330px); }
+  .cert-docs li:nth-child(n + 3), .cert-more { display: none; }
+  .bar { gap: 6px; }
+  .bar .nb { display: none; }
+  .bar .nb.play { display: grid; width: 32px; height: 32px; }
+  .meter { font-size: 13px; min-width: 0; } .meter b { font-size: 17px; }
+  .ledger { order: 3; margin: 0 14px; padding: 16px 14px 12px; gap: 10px; }
+  .ledger::before { inset: 5px; }
+  .ledger-top { padding: 0 4px 8px; }
+  .ledger-top .hint { text-align: left; }
+  .ledger-key { display: none; }
+  .ix { display: flex; flex-direction: column; gap: 12px; }
+  .ix-col { display: contents; }
+  .ix-g { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ix-h { flex-basis: 100%; padding: 0 4px; margin: 0; }
+  .ix-item {
+    width: auto; padding: 7px 11px; gap: 6px; font-size: 14px; line-height: 1.2; border-radius: 999px;
+    background: rgba(255, 251, 241, .9); box-shadow: inset 0 0 0 1px rgba(180, 135, 58, .5);
+  }
+  .ix-item[aria-selected="true"] { color: #fff6e3; }
+  .ix-item[aria-selected="true"] .ix-docs { color: rgba(255, 246, 227, .8); }
+  .ix-name, .ix-lead, .ix-no { display: none; }
+  .ix-short { display: block; }
+  .ix-docs { font-size: 12px; }
+  .ix-mark { border-radius: 999px; background: var(--cc, var(--maroon)); box-shadow: 0 6px 14px -8px rgba(70, 20, 20, .8); }
+  .ix-mark::before { display: none; }
+  .ctas { order: 4; padding: 0 20px; }
+  .ctas .btn { flex: 1 1 auto; }
+}
+@media (max-width: 859px) and (max-height: 700px) { .cert { height: 262px; } .cert-docs, .cert-head { display: none; } .cert-cat { margin-top: 0; } }

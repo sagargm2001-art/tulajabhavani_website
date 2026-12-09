@@ -1,0 +1,141 @@
+/* Layout 2 · Toran: a gold arch over the door with the service names standing on it like little shrine tablets.
+   The certificate hangs from the apex on two cords, in the middle of a symmetric page. */
+.hero {
+  /* geometry (read by toran.js): the apex of the arch, the cord length and the arch radius as a share of the width */
+  --apex: 168px; --cord: 58px;
+  --t-r: .62; --t-rmin: 0; --t-off: 14; --t-span: 40; --t-fade: .16; --t-shrink: .05; --t-min: .7; --t-focus: 1.2; --stiff: 8;
+  display: grid; align-items: end; column-gap: clamp(28px, 4vw, 72px);
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px) minmax(0, 1fr); grid-template-areas: "copy stage side";
+  padding: 0 clamp(20px, 3.4vw, 56px);
+}
+.top::before { display: none; } /* nothing scrolls under the header here, and the apex tablet sits close to it */
+
+/* ---------- the arch ---------- */
+.toran { position: absolute; inset: 0; z-index: 1; user-select: none; -webkit-user-select: none; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.t-arch { /* fades out down the sides, so it reads as an arch over the door rather than a whole circle */
+  position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 calc(var(--apex) + 90px), transparent calc(var(--apex) + 330px));
+  mask: linear-gradient(#000 calc(var(--apex) + 90px), transparent calc(var(--apex) + 330px));
+}
+.t-band { /* a painted band inside the arch, one panel per service */
+  --k: 1;
+  background: repeating-conic-gradient(from calc(var(--step, 12.41) * -.5deg), rgba(123, 30, 43, .075) 0 calc(var(--step, 12.41) * .5deg), rgba(180, 135, 58, .07) 0 calc(var(--step, 12.41) * 1deg));
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 32px), #000 calc(100% - 31px), #000 calc(100% - 3px), transparent calc(100% - 2px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 32px), #000 calc(100% - 31px), #000 calc(100% - 3px), transparent calc(100% - 2px));
+}
+.t-leaves { /* mango-leaf scallops hanging under the band */
+  --k: .965;
+  background: repeating-conic-gradient(from calc(var(--step, 12.41) * -.5deg), transparent 0, rgba(180, 135, 58, .55) calc(var(--step, 12.41) * .25deg), transparent calc(var(--step, 12.41) * .5deg));
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 16px), #000 calc(100% - 15px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 16px), #000 calc(100% - 15px));
+}
+.t-gold { --k: 1; border: 2px solid var(--gold); }
+.t-beads {
+  --k: 1.012;
+  background: repeating-conic-gradient(from -.5deg, var(--gold) 0 1deg, transparent 1deg calc(var(--step, 12.41) * .25deg));
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 2px), transparent calc(100% - 1px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 2px), transparent calc(100% - 1px));
+}
+.t-gold2 { --k: 1.026; border: 1px solid rgba(180, 135, 58, .6); }
+.toran .apex { position: absolute; left: var(--cx, 50%); top: calc(var(--cy, 0px) - var(--R, 0px)); pointer-events: none; }
+.toran .apex i { /* the hook the cords hang from */
+  position: absolute; width: 14px; height: 14px; transform: translate(-50%, -50%) rotate(45deg); background: var(--maroon);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--gold);
+}
+
+/* the names: tablets with an arched top, standing on the arch */
+.t-list { position: absolute; inset: 0; }
+.t-item {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; opacity: 0;
+  display: grid; justify-items: center; gap: 1px; width: max-content; max-width: 176px; margin: 0; cursor: pointer; text-align: center;
+  padding: 9px 16px 7px; border: 1px solid rgba(180, 135, 58, .7); border-radius: 60px 60px 6px 6px / 22px 22px 6px 6px;
+  background: linear-gradient(#fffcf3, #fbf1dc); color: var(--ink); box-shadow: 0 6px 14px -9px rgba(70, 40, 10, .6);
+  font: 600 16.5px/1.15 var(--serif); transition: color .45s ease, background-color .45s ease, border-color .45s ease;
+}
+.t-item.is-out { visibility: hidden; pointer-events: none; }
+.t-item::before { /* a jewel in the category colour */
+  content: ""; position: absolute; top: -4px; left: 50%; width: 7px; height: 7px; translate: -50% 0; rotate: 45deg;
+  background: var(--cc); box-shadow: 0 0 0 1.5px #fffaf0;
+}
+.t-item::after { /* the little stem that stands it on the arch */
+  content: ""; position: absolute; top: 100%; left: 50%; width: 1.5px; height: calc(var(--t-off) * 1px + 2px); translate: -50% 0; background: var(--gold);
+}
+.t-name { text-wrap: balance; }
+.t-mr { font-size: 12.5px; font-weight: 500; color: var(--gold-ink); }
+.t-item:hover { color: var(--maroon); }
+.t-item.is-on { color: #fff6e3; border-color: var(--maroon2); background: linear-gradient(#8d2533, var(--maroon2)); }
+.t-item.is-on .t-mr { color: #f1d49c; }
+.t-item:focus-visible { outline: 2px solid var(--maroon); outline-offset: 3px; }
+.is-dragging .t-item, .is-dragging .toran { cursor: grabbing; }
+
+/* ---------- the hanging certificate ---------- */
+.stage { grid-area: stage; position: relative; z-index: 3; align-self: start; margin-top: calc(var(--apex) + var(--cord)); display: grid; gap: 14px; justify-items: center; }
+.pile { width: 100%; }
+.pile::before, .pile::after { display: none; } /* it hangs; there is no pile under it */
+.cert { transform-origin: 50% calc(var(--cord) * -1); }
+@media (min-width: 860px) { .cert { height: var(--cert-h); } } /* a fixed size, so it always clears the bottom of the screen */
+.cord {
+  position: absolute; left: 50%; bottom: 100%; width: 58%; height: var(--cord); translate: -50% 0; pointer-events: none;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), var(--gold) calc(50% - .4px), var(--gold) calc(50% + .4px), transparent calc(50% + 1px)) 0 0 / 50% 100% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 1px), var(--gold) calc(50% - .4px), var(--gold) calc(50% + .4px), transparent calc(50% + 1px)) 100% 0 / 50% 100% no-repeat;
+}
+.cord::before, .cord::after { /* brass eyelets where the cords meet the certificate */
+  content: ""; position: absolute; bottom: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--sheet); box-shadow: 0 0 0 1.5px var(--gold);
+}
+.cord::before { left: -4px; }
+.cord::after { right: -4px; }
+
+/* ---------- the two sides of the door ---------- */
+.copy, .side { position: relative; z-index: 2; align-self: end; margin-bottom: clamp(44px, 11vh, 120px); display: grid; gap: 14px; }
+.copy { grid-area: copy; }
+.side { grid-area: side; justify-items: start; }
+.h1-mr { margin-top: -4px; }
+.lede { font-size: 16px; }
+.side .ctas { flex-direction: column; align-items: stretch; }
+.side .trust { padding-top: 14px; border-top: 1px solid var(--line); }
+.side .hint { text-align: left; }
+
+/* ---------- medium screens ---------- */
+@media (max-width: 1199px) and (min-width: 860px) {
+  .hero { --apex: 150px; --cord: 48px; --t-r: .66; --t-span: 38; --t-focus: 1.16; --cert-h: 440px; grid-template-columns: minmax(0, 1fr) minmax(320px, 350px) minmax(0, 1fr); column-gap: 24px; }
+  .t-item { max-width: 138px; font-size: 15px; padding: 8px 12px 6px; }
+  .t-mr { display: none; }
+  h1 { font-size: clamp(28px, 3.1vw, 36px); }
+  .eyebrow, .trust { display: none; }
+  .lede { font-size: 14.5px; }
+  .cert-in { padding: 28px 28px 24px; }
+  .cert-name { font-size: 26px; }
+  .cert-docs li:nth-child(n + 4) { display: none; }
+}
+
+/* ---------- phones: the arch spans the screen under the headline ---------- */
+@media (max-width: 859px) {
+  .hero {
+    --apex: 222px; --cord: 38px; --t-r: 1.25; --t-off: 10; --t-span: 32; --t-fade: .2; --t-shrink: .06; --t-focus: 1.1;
+    display: flex; flex-direction: column; align-items: center; padding: 0 0 24px;
+  }
+  .copy { position: absolute; top: 72px; left: 0; right: 0; margin: 0; padding: 0 22px; gap: 2px; text-align: center; }
+  .eyebrow, .lede, .side .ctas, .side .trust { display: none; }
+  h1 { font-size: clamp(26px, 7.2vw, 33px); }
+  .h1-mr { margin-top: 0; font-size: 15px; }
+  .t-item { max-width: 104px; padding: 7px 10px 5px; font-size: 13.5px; }
+  .t-mr { display: none; }
+  .stage { margin-top: calc(var(--apex) + var(--cord)); width: 100%; padding: 0 20px; gap: 8px; }
+  .pile { max-width: 380px; }
+  .cert { height: clamp(282px, 41svh, 340px); }
+  .cert-docs li:nth-child(n + 3), .cert-more { display: none; }
+  .bar .nb:not(.play) { display: none; }
+  .meter { font-size: 13px; min-width: 0; } .meter b { font-size: 17px; }
+  .bar .nb.play { width: 32px; height: 32px; }
+  .side { margin: 6px 0 0; justify-items: center; }
+  .side .hint { text-align: center; font-size: 12.5px; }
+}
+@media (max-width: 859px) and (max-height: 700px) {
+  .hero { --apex: 200px; --cord: 30px; }
+  .h1-mr { display: none; }
+  .cert { height: 262px; }
+  .cert-docs, .cert-head { display: none; }
+  .cert-cat { margin-top: 0; }
+  .side { display: none; }
+}
